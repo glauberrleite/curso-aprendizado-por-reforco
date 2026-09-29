@@ -1,0 +1,2645 @@
+<meta charset="utf-8">
+<title>Simulação e aprendizado profundo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   PPGI071 — Aprendizado por Reforço
+   Aula 04 · Simulação e aprendizado profundo
+   Registro visual: caderno de laboratório / instrumentação.
+   Acentos com significado fixo:
+     --agente     (violeta) = agente, ação, política
+     --ambiente   (teal)    = ambiente, estado, transição
+     --recompensa (âmbar)   = recompensa, retorno, valor
+     --alerta     (vermelho)= limitação, armadilha, erro comum
+
+   Dois modos sobre o MESMO DOM:
+     documento     — .slide é display:contents (some do layout)
+     apresentação  — .slide vira slide de tela cheia
+
+   ESCALA NA APRESENTAÇÃO
+   No modo apresentação a fonte da RAIZ cresce com a viewport, então
+   todo tamanho em rem (botões, rótulos, leituras das demos) acompanha.
+   --ps é o zoom manual (A− / A+).
+   ============================================================ */
+
+:root {
+  --paper:      #f2f4f6;
+  --surface:    #ffffff;
+  --surface-2:  #e9ecf0;
+  --ink:        #141a20;
+  --ink-soft:   #46525e;
+  --ink-mute:   #6d7a88;
+  --rule:       #d5dae1;
+  --rule-soft:  #e5e8ed;
+
+  --agente:     #5645b8;
+  --agente-bg:  #e7e4f7;
+  --ambiente:   #0d6e7d;
+  --ambiente-bg:#dfeef0;
+  --recompensa: #a8620a;
+  --recompensa-bg:#f6ecdd;
+  --alerta:     #9d332e;
+  --alerta-bg:  #f7e7e5;
+
+  --serif: ui-serif, "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans:  ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --measure: 68ch;
+  --rail: 15rem;
+  --ps: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+    --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+    --rule:#28323c; --rule-soft:#1d252d;
+    --agente:#a99cf0; --agente-bg:#211d3a;
+    --ambiente:#55c0d2; --ambiente-bg:#102a30;
+    --recompensa:#e2a355; --recompensa-bg:#2a2013;
+    --alerta:#e2867d; --alerta-bg:#2c1817;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0e1216; --surface:#161c22; --surface-2:#1e262e;
+  --ink:#e4e9ee; --ink-soft:#b4c0ca; --ink-mute:#8593a1;
+  --rule:#28323c; --rule-soft:#1d252d;
+  --agente:#a99cf0; --agente-bg:#211d3a;
+  --ambiente:#55c0d2; --ambiente-bg:#102a30;
+  --recompensa:#e2a355; --recompensa-bg:#2a2013;
+  --alerta:#e2867d; --alerta-bg:#2c1817;
+}
+:root[data-theme="light"] {
+  --paper:#f2f4f6; --surface:#ffffff; --surface-2:#e9ecf0;
+  --ink:#141a20; --ink-soft:#46525e; --ink-mute:#6d7a88;
+  --rule:#d5dae1; --rule-soft:#e5e8ed;
+  --agente:#5645b8; --agente-bg:#e7e4f7;
+  --ambiente:#0d6e7d; --ambiente-bg:#dfeef0;
+  --recompensa:#a8620a; --recompensa-bg:#f6ecdd;
+  --alerta:#9d332e; --alerta-bg:#f7e7e5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- estrutura ---------- */
+
+.shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+
+.rail {
+  position: sticky; top: 0; height: 100vh;
+  padding: 2rem 1.25rem 2rem 1.75rem;
+  border-right: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 1.2rem;
+  overflow-y: auto;
+}
+.rail-brand {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); line-height: 1.5;
+}
+.rail-brand b { color: var(--ink); font-weight: 600; display: block; letter-spacing: .1em; }
+
+.rail nav { display: flex; flex-direction: column; }
+.rail nav a {
+  display: grid; grid-template-columns: 1.9rem 1fr; gap: .45rem; align-items: baseline;
+  padding: .3rem 0; text-decoration: none; color: var(--ink-soft);
+  font-family: var(--sans); font-size: .78rem; line-height: 1.25;
+  border-top: 1px solid var(--rule-soft);
+}
+.rail nav a:first-child { border-top: 0; }
+.rail nav a .n { font-family: var(--mono); font-size: .66rem; color: var(--ink-mute); }
+.rail nav a:hover { color: var(--ink); }
+.rail nav a.on, .rail nav a.on .n { color: var(--agente); }
+
+.rail-foot {
+  margin-top: auto; font-family: var(--sans); font-size: .75rem;
+  color: var(--ink-mute); display: flex; flex-direction: column; gap: .5rem;
+}
+.rail-btn {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+  background: transparent; color: var(--ink-mute); border: 1px solid var(--rule);
+  padding: .45rem .6rem; cursor: pointer; text-align: left; text-decoration: none;
+}
+.rail-btn:hover { color: var(--ink); border-color: var(--ink-mute); }
+.rail-btn.accent { color: var(--agente); border-color: var(--agente); }
+.rail-btn.accent:hover { background: var(--agente); color: var(--paper); }
+
+main { padding: 0 0 8rem; min-width: 0; }
+.wrap { max-width: var(--measure); padding: 0 2.5rem; }
+.slide { display: contents; }
+
+/* ---------- capa ---------- */
+
+.hero {
+  border-bottom: 1px solid var(--rule);
+  padding: 4.5rem 0 2.5rem;
+  background-image:
+    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.15rem); line-height: 1.08; font-weight: 600;
+  letter-spacing: -0.018em; margin: .7rem 0 0; text-wrap: balance; max-width: 20ch;
+}
+h1 em { font-style: italic; color: var(--agente); }
+.dek { margin: 1.1rem 0 0; font-size: 1.15rem; color: var(--ink-soft); max-width: 52ch; }
+
+.hero-fig { margin-top: 2.2rem; }
+.hero-fig canvas {
+  display: block; width: 100%; height: 210px;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.hero-cap {
+  margin-top: .55rem; font-family: var(--sans); font-size: .78rem;
+  color: var(--ink-mute); display: flex; gap: 1.4rem; flex-wrap: wrap;
+}
+.hero-cap span::before {
+  content: ""; display: inline-block; width: 1.5rem; height: 0;
+  border-top: 2px solid currentColor; vertical-align: middle; margin-right: .45rem;
+}
+.hero-cap .k-age { color: var(--agente); }
+.hero-cap .k-amb { color: var(--ambiente); }
+.hero-cap .k-rec { color: var(--recompensa); }
+
+/* ---------- títulos de seção ---------- */
+
+.sec-head { margin: 3.4rem 0 1.4rem; }
+.sec-head .n {
+  font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute);
+}
+h2 {
+  font-size: clamp(1.55rem, 2.6vw, 2rem); line-height: 1.15; font-weight: 600;
+  letter-spacing: -0.012em; margin: .35rem 0 0; text-wrap: balance;
+}
+.sec-head .sub {
+  display: block; margin-top: .4rem; font-family: var(--sans);
+  font-size: .88rem; color: var(--ink-mute); max-width: 54ch;
+}
+h3 {
+  font-family: var(--sans); font-size: .95rem; font-weight: 650;
+  letter-spacing: .01em; margin: 2rem 0 .6rem;
+}
+p { margin: 0 0 1.05rem; }
+ul, ol { margin: 0 0 1.05rem; padding-left: 1.25rem; }
+li { margin: 0 0 .4rem; }
+a { color: var(--agente); text-underline-offset: 2px; }
+strong { font-weight: 650; }
+code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: .05em .3em; }
+:focus-visible { outline: 2px solid var(--agente); outline-offset: 2px; }
+
+/* ---------- definições, citações, avisos ---------- */
+
+.defn {
+  border-left: 2px solid var(--agente); background: var(--agente-bg);
+  padding: .95rem 1.2rem; margin: 0 0 1.1rem;
+}
+.defn .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--agente); margin-bottom: .3rem;
+}
+.defn p { margin: 0 0 .7rem; }
+.defn p:last-child { margin-bottom: 0; }
+.defn ul { margin: .5rem 0 0; }
+.defn.amb { border-left-color: var(--ambiente); background: var(--ambiente-bg); }
+.defn.amb .lab { color: var(--ambiente); }
+.defn.rec { border-left-color: var(--recompensa); background: var(--recompensa-bg); }
+.defn.rec .lab { color: var(--recompensa); }
+
+blockquote {
+  margin: 0 0 1.1rem; padding: 0 0 0 1.2rem;
+  border-left: 1px solid var(--rule); color: var(--ink-soft);
+}
+blockquote cite {
+  display: block; margin-top: .5rem; font-style: normal;
+  font-family: var(--sans); font-size: .78rem; color: var(--ink-mute);
+}
+
+.note {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ink-mute);
+  padding: .8rem 1.1rem; margin: 0 0 1.1rem; background: var(--surface);
+}
+.note.problema { border-left-color: var(--alerta); background: var(--alerta-bg); }
+.note.problema .lab { color: var(--alerta); }
+.note .lab {
+  display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-mute); margin-bottom: .3rem;
+}
+.note p { margin: 0 0 .55rem; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- matemática ---------- */
+
+.eq {
+  font-family: var(--serif); font-size: 1.2rem; line-height: 1.35;
+  text-align: center; margin: 1.4rem 0; overflow-x: auto; padding: .35rem 0;
+}
+.eq small { display: block; font-family: var(--sans); font-size: .72rem; color: var(--ink-mute); margin-top: .45rem; }
+.v { font-style: italic; }
+.frac {
+  display: inline-flex; flex-direction: column; vertical-align: middle;
+  text-align: center; margin: 0 .18em;
+}
+.frac > span { align-self: stretch; }          /* barra na largura do maior termo */
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .4em .12em; }
+.frac > span:last-child { padding: .12em .4em 0; }
+.sum { font-size: 1.35em; vertical-align: -0.22em; line-height: .8; margin-right: .12em; }
+.op-age { color: var(--agente); }
+.op-amb { color: var(--ambiente); }
+.op-rec { color: var(--recompensa); }
+
+/* ---------- "expandir" (detalhe que não cabe projetado) ---------- */
+
+.mais {
+  border: 1px solid var(--rule); border-left: 2px solid var(--ink-mute);
+  background: var(--surface); margin: 0 0 1.1rem;
+}
+.mais > summary {
+  cursor: pointer; list-style: none; padding: .5rem .9rem;
+  font-family: var(--sans); font-size: .78rem; font-weight: 600;
+  color: var(--ink-soft); display: flex; align-items: center; gap: .5rem;
+}
+.mais > summary::-webkit-details-marker { display: none; }
+.mais > summary::before {
+  content: "+"; font-family: var(--mono); font-size: 1rem; line-height: 1;
+  color: var(--agente); width: .7rem; text-align: center;
+}
+.mais[open] > summary::before { content: "−"; }
+.mais > summary:hover { color: var(--ink); }
+.mais .corpo { padding: .1rem .9rem .75rem 2.1rem; font-size: .95rem; color: var(--ink-soft); }
+.mais .corpo > :last-child { margin-bottom: 0; }
+.mais .corpo p { margin-bottom: .6rem; }
+.mais .corpo ul { margin-bottom: .6rem; }
+
+/* duas colunas de bullets curtos */
+.duo-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 1.6rem; }
+.duo-lista ul { margin-bottom: .4rem; }
+
+/* ---------- demos ---------- */
+
+.demo { border: 1px solid var(--rule); background: var(--surface); margin: 1.3rem 0; }
+.demo-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  flex-wrap: wrap; padding: .7rem 1.1rem;
+  border-bottom: 1px solid var(--rule); background: var(--surface-2);
+}
+.demo-head .t { font-family: var(--sans); font-size: .78rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.demo-head .h { font-family: var(--sans); font-size: .76rem; color: var(--ink-mute); }
+.demo-body { padding: 1.1rem; }
+
+.ctl { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin-bottom: .9rem; }
+
+button.b {
+  font-family: var(--sans); font-size: .8rem; font-weight: 550; padding: .42rem .85rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+button.b:hover { border-color: var(--ink-mute); }
+button.b.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button.b:disabled { opacity: .45; cursor: default; }
+
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--rule); }
+.seg button {
+  font-family: var(--sans); font-size: .78rem; padding: .4rem .8rem;
+  border: 0; border-left: 1px solid var(--rule);
+  background: var(--surface); color: var(--ink-soft); cursor: pointer;
+}
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.readout {
+  display: flex; gap: 1.8rem; flex-wrap: wrap;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .82rem;
+  margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft);
+}
+.readout div { display: flex; flex-direction: column; gap: .15rem; }
+.readout .k { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-mute); }
+.readout .val { font-size: 1.15rem; }
+.readout .val.age { color: var(--agente); }
+.readout .val.amb { color: var(--ambiente); }
+.readout .val.rec { color: var(--recompensa); }
+.readout .val.ale { color: var(--alerta); }
+
+canvas.plot { display: block; width: 100%; height: 250px; touch-action: none; }
+canvas.plot.curto { height: 170px; }
+canvas.plot.alto { height: 300px; }
+
+.sliders { display: flex; flex-direction: column; gap: .55rem; margin-bottom: .9rem; }
+.sld { display: grid; grid-template-columns: 12rem 1fr 4.6rem; gap: .6rem; align-items: center; }
+.sld > label { font-family: var(--sans); font-size: .8rem; color: var(--ink-soft); }
+.sld > output {
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  font-size: .85rem; color: var(--agente); text-align: right;
+}
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 1.05rem;
+  background: transparent; cursor: pointer; margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-moz-range-track { height: .3rem; background: var(--rule); border: 0; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: .95rem; height: .95rem; margin-top: -.33rem;
+  background: var(--agente); border: 0; border-radius: 50%;
+}
+input[type="range"]::-moz-range-thumb {
+  width: .95rem; height: .95rem; background: var(--agente); border: 0; border-radius: 50%;
+}
+label.inl { font-family: var(--sans); font-size: .82rem; color: var(--ink-soft); display: inline-flex; align-items: center; gap: .4rem; }
+
+.verdict { font-family: var(--sans); font-size: .82rem; margin-top: .8rem; padding: .5rem .7rem; border-left: 2px solid; }
+.verdict.ok { color: var(--ambiente); border-color: var(--ambiente); background: var(--ambiente-bg); }
+.verdict.rec { color: var(--recompensa); border-color: var(--recompensa); background: var(--recompensa-bg); }
+.verdict.bad { color: var(--alerta); border-color: var(--alerta); background: var(--alerta-bg); }
+
+/* trajetória (fita de S, A, R) */
+.traj {
+  font-family: var(--mono); font-size: .8rem; line-height: 1.9;
+  border: 1px solid var(--rule-soft); background: var(--surface-2);
+  padding: .6rem .7rem; margin-top: .9rem; max-height: 7.5rem; overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.traj .s { color: var(--ambiente); }
+.traj .a { color: var(--agente); }
+.traj .r { color: var(--recompensa); }
+.traj .t0 { color: var(--ink-mute); }
+
+/* barras de comparação */
+.bar-wrap { margin-top: .9rem; }
+.bar-row {
+  display: grid; grid-template-columns: 9.5rem 1fr 5.4rem; gap: .6rem; align-items: center;
+  font-family: var(--sans); font-size: .78rem; color: var(--ink-soft); margin-bottom: .45rem;
+}
+.bar-row .bar { height: .85rem; background: var(--surface-2); position: relative; }
+.bar-row .bar i { display: block; height: 100%; background: var(--ink-mute); transition: width .12s linear; }
+.bar-row.win .bar i { background: var(--recompensa); }
+.bar-row .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+
+/* tabuleiro de valores (jogo da velha) */
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--rule); border: 1px solid var(--rule); max-width: 15rem; }
+.board div {
+  aspect-ratio: 1; background: var(--surface); display: grid; place-items: center;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .95rem;
+}
+.board div span { position: relative; z-index: 1; }
+.board div { position: relative; }
+.board div::before {
+  content: ""; position: absolute; inset: 0; background: var(--recompensa);
+  opacity: var(--fill, 0);
+}
+.board-wrap { display: grid; grid-template-columns: 15rem 1fr; gap: 1.2rem; align-items: center; }
+@media (max-width: 40rem) { .board-wrap { grid-template-columns: 1fr; } }
+
+/* ---------- exercícios ---------- */
+
+.ex {
+  border: 1px solid var(--rule); border-left: 2px solid var(--recompensa);
+  padding: .95rem 1.1rem; margin: 0 0 .9rem; background: var(--surface);
+}
+.ex .lab {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--recompensa); display: block; margin-bottom: .35rem;
+}
+.ex p { margin: 0 0 .8rem; }
+.ex .sol { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--rule-soft); }
+.ex .sol[hidden] { display: none; }
+.ex .sol p:last-child { margin-bottom: 0; }
+.ex .sol .res { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--recompensa); }
+
+/* ---------- figuras e tabelas ---------- */
+
+figure { margin: 1.3rem 0; }
+figure img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--rule); background: #fff;
+}
+figcaption { font-family: var(--sans); font-size: .78rem; color: var(--ink-mute); margin-top: .5rem; }
+
+.tri { width: 100%; border-collapse: collapse; margin: 1.2rem 0; }
+.tri th, .tri td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.tri th {
+  font-family: var(--sans); font-size: .7rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-mute); font-weight: 600;
+}
+.tri td { font-family: var(--sans); font-size: .85rem; }
+.tri td.p { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--agente); font-size: 1.02rem; }
+.tri td.q { font-family: var(--mono); font-size: .88rem; color: var(--ink-soft); }
+.tbl-scroll { overflow-x: auto; }
+
+.cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.2rem; }
+
+/* linha do tempo (história) */
+.tl { border-left: 1px solid var(--rule); padding-left: 1.1rem; margin: 1.2rem 0; }
+.tl .it { position: relative; padding: 0 0 1rem; font-family: var(--sans); font-size: .88rem; }
+.tl .it::before {
+  content: ""; position: absolute; left: -1.42rem; top: .45rem;
+  width: .5rem; height: .5rem; background: var(--agente);
+}
+.tl .it b { font-family: var(--mono); font-size: .8rem; color: var(--agente); margin-right: .5rem; }
+
+/* ============================================================
+   MODO APRESENTAÇÃO
+   ============================================================ */
+
+.hud { display: none; }
+
+:root[data-mode="present"] { font-size: calc(clamp(15px, 1.45vw, 30px) * var(--ps)); }
+
+:root[data-mode="present"] body { overflow: hidden; font-size: 1.12rem; line-height: 1.5; }
+:root[data-mode="present"] .rail { display: none; }
+:root[data-mode="present"] .shell { display: block; }
+:root[data-mode="present"] main { padding: 0; }
+:root[data-mode="present"] section,
+:root[data-mode="present"] .wrap,
+:root[data-mode="present"] .hero { display: contents; }
+
+:root[data-mode="present"] .slide { display: none; }
+:root[data-mode="present"] .slide.on {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: .7rem; position: fixed; inset: 0;
+  padding: 1.6rem clamp(1rem, 4vw, 4rem) 2.9rem;
+  overflow-y: auto; background: var(--paper);
+}
+:root[data-mode="present"] .defn,
+:root[data-mode="present"] .note,
+:root[data-mode="present"] .ex,
+:root[data-mode="present"] .mais,
+:root[data-mode="present"] blockquote { margin-bottom: 0; }
+:root[data-mode="present"] li { margin-bottom: .5rem; }
+:root[data-mode="present"] .slide.on > * { width: 100%; max-width: 54rem; }
+:root[data-mode="present"] .slide.on > .sec-head { margin: 0 0 .2rem; }
+
+:root[data-mode="present"] h1 { font-size: 3rem; max-width: 22ch; }
+:root[data-mode="present"] h2 { font-size: 2rem; }
+:root[data-mode="present"] h3 { margin-top: 0; }
+:root[data-mode="present"] .dek { font-size: 1.35rem; max-width: 44ch; }
+:root[data-mode="present"] .eq { font-size: 1.6rem; margin: .9rem 0; }
+:root[data-mode="present"] canvas.plot { height: clamp(190px, 34vh, 460px); }
+:root[data-mode="present"] canvas.plot.curto { height: clamp(140px, 22vh, 300px); }
+:root[data-mode="present"] .hero-fig canvas { height: clamp(140px, 24vh, 340px); }
+:root[data-mode="present"] figure img { max-height: 46vh; object-fit: contain; }
+:root[data-mode="present"] .sliders { gap: .35rem; margin-bottom: .6rem; }
+:root[data-mode="present"] .ctl { margin-bottom: .6rem; }
+:root[data-mode="present"] .traj { max-height: 22vh; }
+:root[data-mode="present"] .sec-head { margin: 0 0 1rem; }
+
+:root[data-mode="present"] .hud {
+  display: flex; align-items: center; gap: .7rem;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: .4rem clamp(.6rem, 2vw, 2rem);
+  background: var(--surface); border-top: 1px solid var(--rule);
+  font-family: var(--sans); font-size: clamp(12px, .55rem, 20px); color: var(--ink-mute);
+}
+.hud .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .where b { color: var(--ink); font-weight: 600; }
+.hud .count, .hud .zoom {
+  font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .04em; white-space: nowrap;
+}
+.hud button {
+  font-family: var(--sans); font-size: inherit; padding: .25rem .6rem;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.hud button:hover { border-color: var(--ink-mute); }
+.hud .sep { width: 1px; align-self: stretch; background: var(--rule); }
+.hud .bar { position: absolute; left: 0; top: -1px; height: 2px; background: var(--agente); transition: width .18s ease; }
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: 62rem) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 1.5rem; }
+  .rail nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1.2rem; }
+  .rail-foot { margin-top: 1rem; }
+  .wrap { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sld { grid-template-columns: 8.5rem 1fr 4.2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+html { scroll-behavior: smooth; }
+
+/* ---------- somatório e raiz ---------- */
+
+.somat {
+  display: inline-flex; flex-direction: column; align-items: center;
+  vertical-align: middle; line-height: 1; margin: 0 .3em 0 .1em; font-style: normal;
+}
+.somat .lim { font-size: .52em; line-height: 1.25; white-space: nowrap; }
+.somat .sig { font-size: 1.5em; line-height: 1; }
+
+/* O radical e um SVG que estica junto com o radicando: com o glifo √ a ponta
+   nunca encontra a barra de cima quando ha uma fracao embaixo. */
+.raiz { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 .12em; }
+.raiz .rad { width: .62em; flex: none; overflow: visible; }
+.raiz .sob { border-top: 1.2px solid currentColor; padding: .16em .3em 0 .14em; }
+
+/* ---------- pseudocódigo ---------- */
+
+.pseudo {
+  font-family: var(--mono); font-size: .82rem; line-height: 1.6;
+  background: var(--surface); border: 1px solid var(--rule);
+  border-left: 2px solid var(--agente);
+  padding: .85rem 1.05rem; margin: 0 0 1.1rem;
+  overflow-x: auto; white-space: pre; color: var(--ink-soft);
+}
+.pseudo b { color: var(--agente); font-weight: 600; }
+.pseudo u { color: var(--recompensa); text-decoration: none; }
+.pseudo i { color: var(--ink-mute); font-style: italic; }
+:root[data-mode="present"] .pseudo { font-size: .78rem; margin-bottom: 0; }
+
+/* dica curta abaixo de uma demo */
+.hint { font-family: var(--sans); font-size: .76rem; color: var(--ink-mute); margin: .5rem 0 0; }
+
+/* fichas lado a lado (comparação curta) */
+.fichas { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; margin: 0 0 1.1rem; }
+.ficha { border: 1px solid var(--rule); border-top: 2px solid var(--ink-mute); background: var(--surface); padding: .7rem .85rem; }
+.ficha .lab {
+  font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--ink-mute); display: block; margin-bottom: .3rem;
+}
+.ficha p { font-family: var(--sans); font-size: .84rem; margin: 0; color: var(--ink-soft); }
+.ficha.age { border-top-color: var(--agente); } .ficha.age .lab { color: var(--agente); }
+.ficha.amb { border-top-color: var(--ambiente); } .ficha.amb .lab { color: var(--ambiente); }
+.ficha.rec { border-top-color: var(--recompensa); } .ficha.rec .lab { color: var(--recompensa); }
+.ficha.ale { border-top-color: var(--alerta); } .ficha.ale .lab { color: var(--alerta); }
+
+
+/* ============================================================
+   COMPONENTES DESTA AULA
+   ============================================================ */
+
+/* ---------- legenda em fichas horizontais ---------- */
+
+.chips { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .7rem; font-family: var(--sans); font-size: .74rem; color: var(--ink-mute); }
+.chips span::before {
+  content: ""; display: inline-block; width: .62rem; height: .62rem;
+  background: currentColor; margin-right: .35rem;
+}
+.chips .c-age { color: var(--agente); } .chips .c-amb { color: var(--ambiente); }
+.chips .c-rec { color: var(--recompensa); } .chips .c-ale { color: var(--alerta); }
+
+/* ---------- tabela de valores compacta ---------- */
+
+.valtab { width: 100%; border-collapse: collapse; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .84rem; }
+.valtab th {
+  font-family: var(--sans); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-mute); font-weight: 600; text-align: right; padding: .3rem .5rem; border-bottom: 1px solid var(--rule);
+}
+.valtab th:first-child, .valtab td:first-child { text-align: left; }
+.valtab td { text-align: right; padding: .3rem .5rem; border-bottom: 1px solid var(--rule-soft); }
+.valtab td:first-child { font-family: var(--sans); font-size: .82rem; color: var(--ink-soft); }
+.valtab td.v-age { color: var(--agente); } .valtab td.v-rec { color: var(--recompensa); }
+.valtab tr.best td { color: var(--recompensa); }
+
+/* ---------- código Python ---------- */
+
+.code {
+  font-family: var(--mono); font-size: .8rem; line-height: 1.6;
+  background: var(--surface); border: 1px solid var(--rule);
+  border-left: 2px solid var(--ambiente);
+  padding: .85rem 1.05rem; margin: 0 0 1.1rem;
+  overflow-x: auto; white-space: pre; color: var(--ink-soft); position: relative;
+}
+.code::before {
+  content: attr(data-lang); position: absolute; top: .35rem; right: .6rem;
+  font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-mute);
+}
+.code b { color: var(--agente); font-weight: 600; }
+.code u { color: var(--recompensa); text-decoration: none; }
+.code i { color: var(--ink-mute); font-style: italic; }
+.code em { color: var(--ambiente); font-style: normal; }
+:root[data-mode="present"] .code { font-size: .74rem; margin-bottom: 0; }
+
+/* ---------- canvases desta aula ---------- */
+
+canvas.cp { display: block; width: 100%; height: 230px; }
+canvas.opt { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; cursor: crosshair; touch-action: manipulation; }
+canvas.graf { display: block; width: 100%; height: 240px; }
+:root[data-mode="present"] canvas.cp { height: clamp(170px, 30vh, 380px); }
+:root[data-mode="present"] canvas.opt { height: clamp(200px, 40vh, 480px); width: auto; max-width: 100%; margin: 0 auto; }
+:root[data-mode="present"] canvas.graf { height: clamp(180px, 30vh, 360px); }
+
+/* log de chamadas env.step */
+.log {
+  font-family: var(--mono); font-size: .74rem; line-height: 1.7;
+  border: 1px solid var(--rule-soft); background: var(--surface-2);
+  padding: .5rem .7rem; margin-top: .9rem; height: 6.2rem; overflow-y: auto;
+  white-space: pre; color: var(--ink-soft);
+}
+.log .a { color: var(--agente); } .log .r { color: var(--recompensa); }
+.log .s { color: var(--ambiente); } .log .x { color: var(--alerta); }
+:root[data-mode="present"] .log { height: 14vh; }
+
+/* legenda de séries com checkbox */
+.series { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin-bottom: .8rem; }
+.series label { font-family: var(--sans); font-size: .8rem; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.series label i { display: inline-block; width: .9rem; height: 3px; background: currentColor; }
+
+/* matriz de comparação real × simulação */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 0 0 1.1rem; }
+@media (max-width: 40rem) { .vs { grid-template-columns: 1fr; } }
+
+/* comparação lado a lado de alvos */
+.alvo { font-family: var(--mono); font-size: .86rem; }
+
+.rotulo-tensor { font-family: var(--mono); font-size: 1.05rem; color: var(--ambiente); }
+
+/* rótulos que carregam símbolo matemático: caixa-alta trocaria γ por Γ */
+.ficha .lab.simb, .readout .k.simb, .note .lab.simb, .defn .lab.simb { text-transform: none; }
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-brand">
+      <b>PPGI071</b>
+      Aprendizado por Reforço · Aula 04<br>
+      Instituto de Computação · UFAL
+    </div>
+    <nav id="toc">
+      <a href="#simular"><span class="n">01</span><span>Por que simular</span></a>
+      <a href="#barata"><span class="n">02</span><span>Simulação barata</span></a>
+      <a href="#gymnasium"><span class="n">03</span><span>O básico de Gymnasium</span></a>
+      <a href="#porque-dl"><span class="n">04</span><span>Por que redes neurais</span></a>
+      <a href="#tensores"><span class="n">05</span><span>Tensores</span></a>
+      <a href="#gradientes"><span class="n">06</span><span>Gradientes e autograd</span></a>
+      <a href="#perda"><span class="n">07</span><span>Funções de perda</span></a>
+      <a href="#otimizadores"><span class="n">08</span><span>Otimizadores</span></a>
+      <a href="#juntando"><span class="n">09</span><span>Juntando as peças</span></a>
+      <a href="#sintese"><span class="n">10</span><span>Síntese e atividades</span></a>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-btn accent" id="presentBtn" type="button">▶ Modo apresentação</button>
+      <button class="rail-btn" id="themeBtn" type="button">Tema: automático</button>
+      <a class="rail-btn" href="../index.html">← Página da disciplina</a>
+      <span>Prof. Glauber R. Leite</span>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ============ CAPA ============ -->
+    <header class="hero">
+      <div class="wrap">
+        <div class="slide" data-sec="Abertura">
+          <div>
+            <div class="eyebrow">Aula 04 · Simulação e aprendizado profundo</div>
+            <h1>Um mundo <em>barato</em> e uma função que aprende</h1>
+            <p class="dek">
+              Até aqui os estados cabiam numa tabela e a dinâmica cabia no papel. Para sair disso
+              precisamos de duas ferramentas: um simulador para errar milhões de vezes sem
+              custo, e uma rede neural para generalizar entre estados que nunca vimos.
+            </p>
+          </div>
+          <div class="hero-fig">
+            <canvas id="heroCanvas" aria-label="Um carrinho num trilho equilibra uma haste; setas indicam a força aplicada pelo agente a cada passo, e um contador soma a recompensa até a haste cair e o episódio recomeçar"></canvas>
+            <div class="hero-cap">
+              <span class="k-amb">o ambiente simulado (CartPole)</span>
+              <span class="k-age">a ação: empurrar à esquerda ou à direita</span>
+              <span class="k-rec">+1 por passo em pé</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ 01 ============ -->
+    <section id="simular">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 01 · Por que simular">
+          <div class="sec-head">
+            <span class="n">§ 01</span>
+            <h2>Aprender no mundo real ou numa simulação?</h2>
+            <span class="sub">Um agente de RL aprende por tentativa e erro, e errar tem preço</span>
+          </div>
+          <p>O agente das aulas anteriores precisa interagir com o ambiente por milhares ou milhões
+          de episódios. A pergunta prática é <strong>onde</strong> essas interações acontecem.</p>
+          <div class="vs">
+            <div class="ficha amb">
+              <span class="lab">No mundo real</span>
+              <p>• Nada representa o ambiente de forma mais completa do que ele mesmo.<br>
+              • Não se gasta tempo criando e validando um modelo.<br>
+              • É uma necessidade quando o ambiente é difícil de modelar ou muda o tempo todo.</p>
+            </div>
+            <div class="ficha age">
+              <span class="lab">Em simulação</span>
+              <p>• Roda mais rápido que o tempo real e pode rodar em paralelo.<br>
+              • Permite treinar condições difíceis de reproduzir na prática: falhas críticas, um
+              teste interplanetário.<br>
+              • Não há risco de danificar o equipamento.</p>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">Ligação com a aula 03</span>
+            <p>Um simulador é uma implementação de
+            <span class="v">p</span>(<span class="v">s′</span>, <span class="v">r</span> | <span class="v">s</span>, <span class="v">a</span>)
+            que a gente <strong>não precisa escrever na forma de tabela</strong>: basta conseguir
+            <strong>amostrar</strong> dela. É exatamente o que os métodos sem modelo das próximas
+            aulas pedem.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 01 · Por que simular">
+          <h3>Ambientes conhecidos, especialmente em robótica</h3>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Simulador</th><th>Perfil</th><th>Quando lembrar dele</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Gazebo</strong></td><td>simulador de robôs integrado ao ecossistema ROS</td><td>testar a pilha de software do robô inteira, sensores incluídos</td></tr>
+                <tr><td><strong>MuJoCo</strong></td><td>física de contato rápida e precisa, código aberto</td><td>controle contínuo, locomoção; é a base dos ambientes <code>Ant</code>, <code>Humanoid</code> do Gymnasium</td></tr>
+                <tr><td><strong>CoppeliaSim</strong></td><td>ambiente visual com vários motores de física</td><td>manipuladores e cenas com muitos objetos, prototipagem rápida</td></tr>
+                <tr><td><strong>MATLAB Simscape</strong></td><td>modelagem física multidomínio (mecânica, elétrica, hidráulica)</td><td>sistemas de controle e plantas industriais</td></tr>
+                <tr><td><strong>Genesis</strong></td><td>plataforma recente de física paralela em GPU</td><td>muitos ambientes simultâneos para treino de políticas</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mais">
+            <summary>Outros que aparecem na literatura</summary>
+            <div class="corpo">
+              <ul>
+                <li><strong>NVIDIA Isaac Sim / Isaac Lab</strong>: simulação em GPU com milhares de robôs em paralelo; muito usado em locomoção de quadrúpedes e humanoides.</li>
+                <li><strong>PyBullet</strong> e <strong>Webots</strong>: alternativas abertas e leves, comuns em ensino.</li>
+                <li><strong>Brax</strong> e <strong>MuJoCo MJX</strong>: física escrita em JAX, que roda inteira na GPU/TPU junto com a rede neural.</li>
+                <li><strong>CARLA</strong> (direção autônoma) e <strong>Unity ML-Agents</strong> (jogos e cenários 3D).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 01 · Por que simular">
+          <h3>O preço da simulação: a distância até o real</h3>
+          <div class="note problema">
+            <span class="lab">⚠️ <i>Sim-to-real gap</i></span>
+            <p>Uma política ótima no simulador pode falhar no robô de verdade: atrito, folgas,
+            atrasos de comunicação e ruído de sensor nunca são modelados perfeitamente. O agente é
+            ótimo em <strong>explorar</strong> essas imperfeições — ele aprende o simulador, não o
+            mundo.</p>
+          </div>
+          <div class="fichas">
+            <div class="ficha amb">
+              <span class="lab">Identificação de sistemas</span>
+              <p>Medir o sistema real e ajustar os parâmetros do simulador até que os dois se
+              comportem igual.</p>
+            </div>
+            <div class="ficha age">
+              <span class="lab">Randomização de domínio</span>
+              <p>Sortear massa, atrito, iluminação e atrasos a cada episódio. O mundo real vira
+              “só mais uma” variação vista no treino.</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">Ajuste fino no real</span>
+              <p>Treinar a maior parte em simulação e completar com poucas interações reais,
+              cuidadosamente supervisionadas.</p>
+            </div>
+          </div>
+          <div class="mais">
+            <summary>E se o simulador for aprendido?</summary>
+            <div class="corpo">
+              <p>Uma linha de pesquisa inteira troca o simulador escrito à mão por um
+              <strong>modelo de mundo</strong> aprendido a partir de dados (<i>World Models</i>,
+              Ha &amp; Schmidhuber, 2018; a família <i>Dreamer</i>, de Hafner et al.). O agente
+              treina “sonhando” dentro desse modelo. É RL <strong>baseado em modelo</strong> — o
+              mesmo 𝑻 da aula 03, só que estimado por uma rede neural.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 02 ============ -->
+    <section id="barata">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 02 · Simulação barata">
+          <div class="sec-head">
+            <span class="n">§ 02</span>
+            <h2>O conceito de <i>cheap simulation</i></h2>
+            <span class="sub">Se um passo custa caro, um milhão de passos custa uma semana</span>
+          </div>
+          <p>Para treinar um agente de RL ele precisa interagir com o ambiente por milhares ou
+          milhões de episódios. Se o ambiente de simulação for pesado, o treinamento pode demorar
+          dias ou semanas. Três alavancas:</p>
+          <div class="fichas">
+            <div class="ficha age">
+              <span class="lab">Execução rápida</span>
+              <p>Desligar visualização e animação durante o treino. Renderizar só para avaliar
+              ou gravar vídeo.</p>
+            </div>
+            <div class="ficha amb">
+              <span class="lab">Pouca memória</span>
+              <p>Estado enxuto e sem cópias desnecessárias, para caber muitos ambientes ao
+              mesmo tempo.</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">Solvers simplificados</span>
+              <p>Passo de integração maior, colisões aproximadas, geometria simples. Fidelidade
+              suficiente, não máxima.</p>
+            </div>
+          </div>
+          <p>Dá para aplicar esses conceitos em qualquer um dos simuladores anteriores. Aqui vamos
+          usar o <a href="https://gymnasium.farama.org/">Gymnasium</a>, cujos ambientes clássicos
+          são baratos por construção.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 02 · Simulação barata">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Quanto tempo leva o treino?</span>
+              <span class="h">mexa no custo do passo, na renderização e no paralelismo</span>
+            </div>
+            <div class="demo-body">
+              <div class="sliders">
+                <div class="sld">
+                  <label for="chStep">custo de um passo físico</label>
+                  <input type="range" id="chStep" min="-2" max="2" step="0.01" value="0">
+                  <output id="chStepOut"></output>
+                </div>
+                <div class="sld">
+                  <label for="chPar">ambientes em paralelo</label>
+                  <input type="range" id="chPar" min="0" max="12" step="1" value="0">
+                  <output id="chParOut"></output>
+                </div>
+                <div class="sld">
+                  <label for="chN">passos de treino</label>
+                  <input type="range" id="chN" min="5" max="9" step="0.5" value="6">
+                  <output id="chNOut"></output>
+                </div>
+              </div>
+              <div class="ctl">
+                <label class="inl"><input type="checkbox" id="chRender"> renderizar cada passo a 60 quadros/s</label>
+              </div>
+              <div class="readout">
+                <div><span class="k">passos por segundo</span><span class="val amb" id="chSps">—</span></div>
+                <div><span class="k">tempo de treino</span><span class="val rec" id="chT">—</span></div>
+              </div>
+              <div class="verdict ok" id="chMsg"></div>
+            </div>
+          </div>
+          <p class="hint">Conta idealizada: supõe paralelismo perfeito e ignora o custo da rede
+          neural. Mesmo assim mostra a ordem de grandeza — e por que simuladores em GPU, com
+          milhares de ambientes em lote, mudaram a robótica.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 03 ============ -->
+    <section id="gymnasium">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 03 · O básico de Gymnasium">
+          <div class="sec-head">
+            <span class="n">§ 03</span>
+            <h2>Gymnasium: um contrato entre agente e ambiente</h2>
+            <span class="sub">Fork mantido pela Farama Foundation do antigo OpenAI Gym, que não é mais mantido</span>
+          </div>
+          <p>O valor do Gymnasium não está nos ambientes em si, mas na <strong>interface
+          comum</strong>: qualquer agente que fala essa API roda em qualquer ambiente que também
+          fala. O laço agente–ambiente da aula 01 vira quatro linhas:</p>
+          <div class="code" data-lang="python"><b>import</b> gymnasium <b>as</b> gym
+
+env = gym.make(<u>"CartPole-v1"</u>)              <i># render_mode="human" só para assistir</i>
+obs, info = env.reset(seed=<u>42</u>)
+
+<b>for</b> t <b>in</b> range(<u>1000</u>):
+    action = env.action_space.sample()      <i># política aleatória</i>
+    obs, reward, terminated, truncated, info = env.step(action)
+    <b>if</b> terminated <b>or</b> truncated:
+        obs, info = env.reset()
+
+env.close()</div>
+          <div class="fichas">
+            <div class="ficha amb">
+              <span class="lab">observation_space</span>
+              <p>O que o agente vê. No CartPole, <code>Box(4,)</code>: posição e velocidade do
+              carrinho, ângulo e velocidade angular da haste.</p>
+            </div>
+            <div class="ficha age">
+              <span class="lab">action_space</span>
+              <p>O que o agente pode fazer. No CartPole, <code>Discrete(2)</code>: empurrar para a
+              esquerda (0) ou para a direita (1).</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">reward</span>
+              <p>+1 a cada passo em que a haste continua em pé. O retorno do episódio é, então, a
+              sua duração.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · O básico de Gymnasium">
+          <h3>Terminar não é o mesmo que ser interrompido</h3>
+          <div class="cols2">
+            <div class="defn amb">
+              <span class="lab">terminated</span>
+              <p>O MDP chegou a um estado <strong>terminal</strong> de verdade: a haste passou de
+              12° ou o carrinho saiu do trilho. Não existe futuro, então o alvo é só
+              <span class="op-rec"><span class="v">r</span></span>.</p>
+            </div>
+            <div class="defn rec">
+              <span class="lab">truncated</span>
+              <p>O episódio foi <strong>cortado</strong> por um limite externo (500 passos no
+              CartPole-v1). O futuro existia; só paramos de olhar. O alvo continua sendo
+              <span class="op-rec"><span class="v">r</span></span> + γ<span class="v">v</span>(<span class="v">s′</span>).</p>
+            </div>
+          </div>
+          <div class="note problema">
+            <span class="lab">⚠️ Erro clássico</span>
+            <p>Tratar os dois casos como <code>done</code> e zerar o valor futuro também quando o
+            episódio foi truncado. O agente passa a acreditar que o mundo acaba no passo 500 —
+            e o valor dos estados perto do limite fica errado. A API antiga do Gym devolvia um só
+            <code>done</code>; separar os dois foi uma das mudanças do Gymnasium.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · CartPole na mão">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">env.step() na mão</span>
+              <span class="h">você é o agente: cada clique é uma chamada de <code>env.step</code></span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="cpSeg">
+                  <button type="button" data-k="man" aria-pressed="true">você (manual)</button>
+                  <button type="button" data-k="rand" aria-pressed="false">aleatória</button>
+                  <button type="button" data-k="heur" aria-pressed="false">regra: θ + 0,5·θ̇</button>
+                </div>
+              </div>
+              <div class="ctl">
+                <button class="b" id="cpL" type="button">← step(0)</button>
+                <button class="b" id="cpR" type="button">step(1) →</button>
+                <button class="b primary" id="cpRun" type="button">Rodar</button>
+                <button class="b" id="cpReset" type="button">reset()</button>
+              </div>
+              <canvas class="cp" id="cpCanvas" aria-label="Simulação do CartPole: um carrinho num trilho com uma haste articulada; linhas tracejadas marcam os limites de posição e de ângulo"></canvas>
+              <div class="readout">
+                <div><span class="k simb">x</span><span class="val amb" id="cpX">—</span></div>
+                <div><span class="k simb">dx/dt</span><span class="val amb" id="cpXd">—</span></div>
+                <div><span class="k simb">θ (graus)</span><span class="val amb" id="cpTh">—</span></div>
+                <div><span class="k simb">dθ/dt</span><span class="val amb" id="cpThd">—</span></div>
+                <div><span class="k">retorno</span><span class="val rec" id="cpG">0</span></div>
+                <div><span class="k">média (últimos 10)</span><span class="val rec" id="cpMed">—</span></div>
+              </div>
+              <div class="log" id="cpLog"></div>
+            </div>
+          </div>
+          <p class="hint">Ao lado de uma regra de uma linha, a política aleatória dura cerca de
+          20 passos. Aprender uma regra melhor que essa, sem que ninguém a escreva, é o trabalho
+          do agente.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · O básico de Gymnasium">
+          <h3>O que mais vem na caixa</h3>
+          <div class="fichas">
+            <div class="ficha amb">
+              <span class="lab">Wrappers</span>
+              <p>Camadas que envolvem o ambiente sem mexer nele: limite de tempo, normalização de
+              observação, pré-processamento de Atari, gravação de vídeo, estatísticas do
+              episódio.</p>
+            </div>
+            <div class="ficha age">
+              <span class="lab">Ambientes vetorizados</span>
+              <p><code>SyncVectorEnv</code> e <code>AsyncVectorEnv</code> rodam <span class="v">N</span>
+              cópias e devolvem observações empilhadas num lote — o paralelismo do § 02.</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">Famílias de ambientes</span>
+              <p>Controle clássico, Box2D, Toy Text (FrozenLake, Taxi), MuJoCo e Atari (via ALE).
+              Outros projetos seguem a mesma API.</p>
+            </div>
+          </div>
+          <div class="code" data-lang="python"><b>class</b> <em>PoucoRuido</em>(gym.ObservationWrapper):
+    <b>def</b> observation(self, obs):
+        <b>return</b> obs + np.random.normal(<u>0</u>, <u>0.01</u>, size=obs.shape)   <i># sensor imperfeito</i>
+
+env = PoucoRuido(gym.make(<u>"CartPole-v1"</u>))</div>
+          <p class="hint">Um wrapper de uma linha já é randomização de domínio, a técnica do
+          § 01.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 03 · O básico de Gymnasium">
+          <h3>O ambiente usado no livro</h3>
+          <p>O <a href="https://github.com/PacktPublishing/Deep-Reinforcement-Learning-Hands-On-Third-Edition">repositório
+          do livro do Lapan</a> é mais interessante do que só replicar o código aqui. Ele usa
+          Python 3.11 e fixa as versões abaixo:</p>
+          <div class="code" data-lang="requirements.txt">gymnasium[atari]==<u>0.29.1</u>
+gymnasium[classic-control]==<u>0.29.1</u>
+gymnasium[accept-rom-license]==<u>0.29.1</u>
+moviepy==<u>1.0.3</u>
+numpy&lt;<u>2</u>
+opencv-python==<u>4.10.0.84</u>
+torch==<u>2.5.0</u>
+torchvision==<u>0.20.0</u>
+pytorch-ignite==<u>0.5.1</u>
+tensorboard==<u>2.18.0</u>
+mypy==<u>1.8.0</u>
+ptan==<u>0.8.1</u>
+stable-baselines3==<u>2.3.2</u>
+torchrl==<u>0.6.0</u>
+ray[tune]==<u>2.37.0</u>
+pytest</div>
+          <div class="note">
+            <span class="lab">💡 Um ambiente virtual por projeto</span>
+            <p>Versões fixas importam: a série 1.x do Gymnasium mudou detalhes da API em relação
+            à 0.29. Crie um ambiente isolado (<code>venv</code>, <code>conda</code> ou
+            <code>uv</code>) só para o código do livro.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 04 ============ -->
+    <section id="porque-dl">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 04 · Por que redes neurais">
+          <div class="sec-head">
+            <span class="n">§ 04</span>
+            <h2>A tabela não cabe mais</h2>
+            <span class="sub">De Q[s][a] para Q(s, a; θ)</span>
+          </div>
+          <p>A ideia aqui não é uma visão completa e profunda de <i>Deep Learning</i>, mas o
+          necessário para usá-lo em RL — entrando no mundo do <strong><i>Deep Reinforcement
+          Learning</i></strong>.</p>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Ambiente</th><th>Estado</th><th>Tamanho de 𝒮</th></tr></thead>
+              <tbody>
+                <tr><td>FrozenLake 4×4</td><td>uma célula</td><td class="p">16</td></tr>
+                <tr><td>CartPole</td><td>4 números reais</td><td class="p">contínuo</td></tr>
+                <tr><td>Atari</td><td>tela 210×160 RGB</td><td class="p">256<sup>100 800</sup></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Com estados contínuos ou imensos, duas coisas quebram: a tabela não cabe na memória,
+          e o agente <strong>nunca visita o mesmo estado duas vezes</strong>. A saída é trocar a
+          tabela por uma função com parâmetros θ que <strong>generaliza</strong>: estados
+          parecidos recebem valores parecidos.</p>
+          <div class="eq">
+            <span class="v">Q</span>[<span class="v">s</span>][<span class="v">a</span>]
+            &nbsp;⟶&nbsp;
+            <span class="op-age"><span class="v">Q</span>(<span class="v">s</span>, <span class="v">a</span>; θ)</span>
+            <small>uma rede neural recebe <span class="v">s</span> e devolve um valor por ação</small>
+          </div>
+          <div class="defn">
+            <span class="lab">As quatro peças que vamos ver</span>
+            <p><strong>Tensores</strong> para guardar dados e pesos, <strong>gradientes</strong>
+            para saber em que direção mexer em θ, uma <strong>função de perda</strong> para dizer o
+            que é “errar”, e um <strong>otimizador</strong> para dar o passo. O PyTorch entrega as
+            quatro.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 05 ============ -->
+    <section id="tensores">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 05 · Tensores">
+          <div class="sec-head">
+            <span class="n">§ 05</span>
+            <h2>Tensores: arrays com N dimensões</h2>
+            <span class="sub">Não é o tensor da álgebra tensorial — é um array multidimensional</span>
+          </div>
+          <p>No contexto de <i>Deep Learning</i>, um tensor é simplesmente um <i>array</i>
+          multidimensional. Ele generaliza escalares, vetores e matrizes para <span class="v">N</span>
+          dimensões, e representa bem dados como imagens (3D), vídeos (4D) e sequências
+          temporais.</p>
+          <figure>
+            <img src="media/tensores.png"
+                 alt="Da esquerda para a direita: um número a, um vetor a_i de cinco elementos, uma matriz a_ij quatro por quatro, um tensor 3D a_ijk formado por matrizes empilhadas, e um n-tensor representado por uma nuvem">
+            <figcaption>Cada nova dimensão é um novo índice.</figcaption>
+          </figure>
+          <div class="defn amb">
+            <span class="lab">Por que não usar só NumPy</span>
+            <p>Tensores do PyTorch rodam em <strong>GPU</strong> e TPU, com computação paralela
+            massiva para as multiplicações de matrizes do treino e da inferência — e
+            <strong>lembram as operações</strong> que os produziram, o que permite calcular
+            gradientes (§ 06). Eles guardam não só as entradas, mas também pesos, vieses e as
+            ativações intermediárias de cada camada.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 05 · Tensores">
+          <h3>Os formatos que aparecem em Deep RL</h3>
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Calculadora de tensor</span>
+              <span class="h">escolha o dado e o tamanho do lote</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="tsSeg">
+                  <button type="button" data-k="cp" aria-pressed="true">obs. CartPole</button>
+                  <button type="button" data-k="raw" aria-pressed="false">quadro Atari cru</button>
+                  <button type="button" data-k="atari" aria-pressed="false">Atari pré-processado</button>
+                  <button type="button" data-k="q" aria-pressed="false">saída da rede Q</button>
+                </div>
+              </div>
+              <div class="ctl">
+                <div class="seg" id="tsDt">
+                  <button type="button" data-k="f32" aria-pressed="true">float32</button>
+                  <button type="button" data-k="u8" aria-pressed="false">uint8</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="tsB">lote / buffer <span class="v">B</span></label>
+                  <input type="range" id="tsB" min="0" max="6" step="0.25" value="1.5">
+                  <output id="tsBOut"></output>
+                </div>
+              </div>
+              <div class="readout">
+                <div><span class="k simb">shape</span><span class="val amb" id="tsShape">—</span></div>
+                <div><span class="k">elementos</span><span class="val" id="tsEl">—</span></div>
+                <div><span class="k">memória</span><span class="val rec" id="tsMem">—</span></div>
+              </div>
+              <div class="verdict ok" id="tsMsg"></div>
+            </div>
+          </div>
+          <div class="code" data-lang="python"><b>import</b> torch
+obs = torch.tensor(obs, dtype=torch.float32)   <i># shape [4]</i>
+lote = obs.unsqueeze(<u>0</u>)                        <i># shape [1, 4]: a rede sempre espera um lote</i>
+lote = lote.to(<u>"cuda"</u>)                         <i># mesma coisa, agora na GPU</i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 06 ============ -->
+    <section id="gradientes">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 06 · Gradientes e autograd">
+          <div class="sec-head">
+            <span class="n">§ 06</span>
+            <h2>Gradientes sem sofrimento</h2>
+            <span class="sub">Os dados vão para frente, os gradientes voltam</span>
+          </div>
+          <p>Calcular gradientes à mão é difícil de implementar e de depurar, mesmo numa rede
+          neural simples:</p>
+          <ul>
+            <li>calcular a derivada de cada função;</li>
+            <li>aplicar a regra da cadeia através de todas as camadas;</li>
+            <li>atualizar os parâmetros com o resultado.</li>
+          </ul>
+          <figure>
+            <img src="media/gradiente.png"
+                 alt="Entrada passa por três camadas até a saída, que é comparada ao alvo para formar a perda; uma seta superior indica os dados indo da esquerda para a direita e outra indica os gradientes voltando da direita para a esquerda">
+            <figcaption>O <i>forward</i> produz a perda; o <i>backward</i> distribui a culpa pela
+            perda entre os parâmetros de cada camada.</figcaption>
+          </figure>
+          <p>Com PyTorch todos os gradientes são calculados, propagados para trás
+          (<i>backpropagation</i>) e aplicados à rede. Você define apenas a topologia usando as
+          primitivas da biblioteca.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 06 · Gradientes e autograd">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Um grafo computacional pequeno</span>
+              <span class="h"><span class="v">L</span> = (<span class="v">w</span>·<span class="v">x</span> + <span class="v">b</span> − <span class="v">t</span>)², com <span class="v">x</span> = 2 e alvo <span class="v">t</span> = 5</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="agSeg">
+                  <button type="button" data-k="fwd" aria-pressed="true">forward</button>
+                  <button type="button" data-k="bwd" aria-pressed="false">forward + backward</button>
+                </div>
+                <button class="b primary" id="agStep" type="button">optimizer.step()</button>
+                <button class="b" id="agReset" type="button">Reiniciar</button>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="agW">peso <span class="v">w</span></label>
+                  <input type="range" id="agW" min="-2" max="4" step="0.01" value="1">
+                  <output id="agWOut"></output>
+                </div>
+                <div class="sld">
+                  <label for="agB">viés <span class="v">b</span></label>
+                  <input type="range" id="agB" min="-3" max="3" step="0.01" value="0">
+                  <output id="agBOut"></output>
+                </div>
+              </div>
+              <canvas class="graf" id="agCanvas" aria-label="Grafo computacional: w e x entram numa multiplicação, somada a b, subtraída do alvo t e elevada ao quadrado para formar a perda; valores do forward aparecem acima de cada nó e gradientes do backward abaixo"></canvas>
+              <div class="readout">
+                <div><span class="k">perda L</span><span class="val rec" id="agL">—</span></div>
+                <div><span class="k simb">∂L/∂w</span><span class="val age" id="agGw">—</span></div>
+                <div><span class="k simb">∂L/∂b</span><span class="val age" id="agGb">—</span></div>
+                <div><span class="k">passos</span><span class="val" id="agK">0</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="code" data-lang="python">w = torch.tensor(<u>1.0</u>, requires_grad=<b>True</b>)
+b = torch.tensor(<u>0.0</u>, requires_grad=<b>True</b>)
+L = (w * <u>2.0</u> + b - <u>5.0</u>) ** <u>2</u>      <i># forward: grava o grafo</i>
+L.backward()                      <i># backward: preenche .grad</i>
+print(w.grad, b.grad)             <i># tensor(-12.)  tensor(-6.)</i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 07 ============ -->
+    <section id="perda">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 07 · Funções de perda">
+          <div class="sec-head">
+            <span class="n">§ 07</span>
+            <h2>Funções de perda: o que é errar?</h2>
+            <span class="sub">Um número que diz quão longe a predição está do desejado</span>
+          </div>
+          <p>Funções de perda (<i>loss functions</i>) retornam um valor de perda (<i>loss
+          value</i>). Elas definem o objetivo do treino e medem quão próxima a predição da rede
+          está do resultado desejado.</p>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>PyTorch</th><th>O que mede</th><th>Uso típico</th></tr></thead>
+              <tbody>
+                <tr><td class="q">MSELoss</td><td>erro médio quadrático</td><td>regressão</td></tr>
+                <tr><td class="q">BCELoss, BCEWithLogitsLoss</td><td>entropia cruzada binária</td><td>classificação binária</td></tr>
+                <tr><td class="q">CrossEntropyLoss, NLLLoss</td><td>máxima verossimilhança</td><td>classificação multiclasse</td></tr>
+                <tr><td class="q">SmoothL1Loss, HuberLoss</td><td>quadrática perto de zero, linear longe</td><td>regressão robusta — e o DQN</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note problema">
+            <span class="lab">🤔 Mas…</span>
+            <p>Vimos que em <i>Reinforcement Learning</i> não existe valor certo e errado. Ninguém
+            diz ao agente qual era a ação correta. Contra o que, então, a perda compara?</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Funções de perda">
+          <h3>O alvo não vem de um rótulo: o agente o constrói</h3>
+          <p>É verdade: em RL não existe um “rótulo” dizendo qual era a ação correta. Mas isso
+          não impede o uso de funções de perda, só muda <strong>de onde vem o alvo</strong>. Em
+          vez de um rótulo fixo, o alvo é construído pelo próprio agente a partir da recompensa
+          observada e da sua estimativa atual do futuro.</p>
+          <p>No <i>Deep Q-Learning</i>, o alvo vem da equação de Bellman:</p>
+          <div class="eq">
+            <span class="op-rec"><span class="v">y</span></span> =
+            <span class="op-rec"><span class="v">r</span></span> + γ
+            max<sub><span class="v">a′</span></sub>
+            <span class="op-age"><span class="v">Q</span>(<span class="v">s′</span>, <span class="v">a′</span>)</span>
+            &nbsp;&nbsp;&nbsp;&nbsp;
+            ℒ = ( <span class="op-age"><span class="v">Q</span>(<span class="v">s</span>, <span class="v">a</span>)</span> − <span class="op-rec"><span class="v">y</span></span> )²
+            <small>à esquerda o alvo; à direita a perda, uma regressão comum</small>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th></th><th>Supervisionado</th><th>Deep Q-Learning</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Alvo</strong></td><td>rótulo do conjunto de dados</td><td><span class="v">r</span> + γ max <span class="v">Q</span>(<span class="v">s′</span>, ·), calculado na hora</td></tr>
+                <tr><td><strong>Muda com o treino?</strong></td><td>não</td><td>sim: depende da própria rede</td></tr>
+                <tr><td><strong>Dados</strong></td><td>independentes e fixos</td><td>correlacionados, gerados pela política atual</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="defn rec">
+            <span class="lab">O que isso custa</span>
+            <p>A rede é treinada como numa regressão (<code>MSELoss</code>), mas o “valor certo” é
+            uma estimativa que melhora junto com o agente — o <i>bootstrapping</i> da aula 03. O
+            alvo muda a cada passo, e por isso o treino em RL é menos estável do que no
+            aprendizado supervisionado.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · O alvo que se move">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Perseguindo o próprio alvo</span>
+              <span class="h">um estado, um parâmetro, atualização <span class="v">Q</span> ← <span class="v">Q</span> + α(<span class="v">y</span> − <span class="v">Q</span>)</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="mtSeg">
+                  <button type="button" data-k="fixo" aria-pressed="true">alvo fixo (supervisionado)</button>
+                  <button type="button" data-k="boot" aria-pressed="false">bootstrap</button>
+                  <button type="button" data-k="rede" aria-pressed="false">rede-alvo congelada</button>
+                  <button type="button" data-k="w2w" aria-pressed="false">aproximação (w, 2w)</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="mtA">passo α</label>
+                  <input type="range" id="mtA" min="0.02" max="1" step="0.01" value="0.2">
+                  <output id="mtAOut"></output>
+                </div>
+                <div class="sld">
+                  <label for="mtG">desconto γ</label>
+                  <input type="range" id="mtG" min="0" max="0.99" step="0.01" value="0.9">
+                  <output id="mtGOut"></output>
+                </div>
+              </div>
+              <canvas class="plot" id="mtCanvas" aria-label="Evolução da estimativa e do alvo ao longo dos passos de treino"></canvas>
+              <div class="chips"><span class="c-age">estimativa Q</span><span class="c-rec">alvo y</span></div>
+              <div class="verdict ok" id="mtMsg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Funções de perda">
+          <h3>Por que o DQN prefere Huber</h3>
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">MSE, MAE e Huber</span>
+              <span class="h">compare a perda e, principalmente, o gradiente</span>
+            </div>
+            <div class="demo-body">
+              <div class="ctl">
+                <div class="seg" id="hbSeg">
+                  <button type="button" data-k="L" aria-pressed="true">perda ℒ(e)</button>
+                  <button type="button" data-k="g" aria-pressed="false">gradiente ∂ℒ/∂e</button>
+                </div>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="hbD">limiar δ da Huber</label>
+                  <input type="range" id="hbD" min="0.25" max="3" step="0.05" value="1">
+                  <output id="hbDOut"></output>
+                </div>
+              </div>
+              <canvas class="plot" id="hbCanvas" aria-label="Curvas das perdas quadrática, absoluta e de Huber em função do erro"></canvas>
+              <div class="chips"><span class="c-ale">MSE</span><span class="c-amb">MAE</span><span class="c-age">Huber</span></div>
+            </div>
+          </div>
+          <p>No começo do treino os alvos em RL são ruidosos e alguns erros são enormes. Com MSE,
+          o gradiente cresce junto com o erro e um único alvo ruim sacode a rede inteira. A Huber
+          <strong>limita o gradiente</strong> em ±δ — no artigo do DQN (Mnih et al., 2015) isso
+          aparece como o corte do erro em [−1, 1].</p>
+        </div>
+
+        <div class="slide" data-sec="§ 07 · Outras perdas em RL">
+          <h3>Outras abordagens: nem toda perda em RL é regressão</h3>
+          <p>O DQN aprende <strong>valor</strong>. Outra família aprende a <strong>política</strong>
+          diretamente, e a “perda” vira outra coisa.</p>
+          <div class="fichas">
+            <div class="ficha age">
+              <span class="lab">Policy gradient (REINFORCE)</span>
+              <p>ℒ = −log π(<span class="v">a</span>|<span class="v">s</span>; θ) · <span class="v">G</span>.
+              Não há alvo: a perda aumenta a probabilidade das ações que vieram antes de retornos
+              altos.</p>
+            </div>
+            <div class="ficha amb">
+              <span class="lab">Ator–crítico</span>
+              <p>Duas perdas: o ator usa a vantagem <span class="v">A</span> = <span class="v">G</span> − <span class="v">V</span>(<span class="v">s</span>)
+              no lugar de <span class="v">G</span>; o crítico é uma regressão MSE de
+              <span class="v">V</span>(<span class="v">s</span>).</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">PPO</span>
+              <p>Uma perda de política “cortada”, que impede a nova política de se afastar demais
+              da antiga num único passo (Schulman et al., 2017).</p>
+            </div>
+            <div class="ficha ale">
+              <span class="lab">Bônus de entropia</span>
+              <p>Um termo −β·H(π) somado à perda que desencoraja a política de ficar
+              determinística cedo demais — exploração embutida.</p>
+            </div>
+          </div>
+          <div class="note">
+            <span class="lab">💡 Leitura das fórmulas</span>
+            <p>O otimizador sempre <strong>minimiza</strong>. Quando queremos maximizar o retorno,
+            escrevemos a perda com sinal de menos. É por isso que tantas perdas de RL começam com
+            “−”.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 08 ============ -->
+    <section id="otimizadores">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 08 · Otimizadores">
+          <div class="sec-head">
+            <span class="n">§ 08</span>
+            <h2>Otimizadores: quem dá o passo</h2>
+            <span class="sub">Recebem os gradientes e mudam os parâmetros para diminuir a perda</span>
+          </div>
+          <p>A responsabilidade de um otimizador é pegar os gradientes dos parâmetros e
+          alterá-los para diminuir a perda — empurrando o modelo em direção à saída desejada
+          (Lapan, 2024). Os mais comuns no PyTorch:</p>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>torch.optim</th><th>Ideia</th></tr></thead>
+              <tbody>
+                <tr><td class="q">SGD</td><td>descida do gradiente estocástica “pura”, com extensão opcional de <strong>momento</strong>: acumula a direção dos passos anteriores</td></tr>
+                <tr><td class="q">Adagrad</td><td>passo <strong>adaptativo</strong> por parâmetro: divide pela raiz da soma de todos os gradientes² já vistos (Duchi et al., 2011)</td></tr>
+                <tr><td class="q">RMSprop</td><td>troca a soma do Adagrad por uma média móvel, para o passo não encolher para sempre; proposto por Geoffrey Hinton</td></tr>
+                <tr><td class="q">Adam</td><td>momento + normalização do RMSprop; o padrão de fato em Deep RL (Kingma &amp; Ba, 2014)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <span class="lab">Na prática</span>
+            <p>Adam com taxa de aprendizado entre 10<sup>−4</sup> e 3·10<sup>−4</sup> é o ponto de
+            partida da maioria das implementações de DQN e PPO. O DQN original usava RMSprop.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 08 · Otimizadores">
+          <div class="demo">
+            <div class="demo-head">
+              <span class="t">Corrida num vale estreito</span>
+              <span class="h">ℒ(θ₁, θ₂) = θ₁²/40 + 2θ₂² · clique para mudar o ponto de partida</span>
+            </div>
+            <div class="demo-body">
+              <div class="series" id="opSeries">
+                <label style="color:var(--ink-mute)"><input type="checkbox" data-k="sgd" checked><i></i>SGD</label>
+                <label style="color:var(--ambiente)"><input type="checkbox" data-k="mom" checked><i></i>SGD + momento</label>
+                <label style="color:var(--alerta)"><input type="checkbox" data-k="ada" checked><i></i>Adagrad</label>
+                <label style="color:var(--recompensa)"><input type="checkbox" data-k="rms" checked><i></i>RMSprop</label>
+                <label style="color:var(--agente)"><input type="checkbox" data-k="adam" checked><i></i>Adam</label>
+              </div>
+              <div class="sliders">
+                <div class="sld">
+                  <label for="opLr">taxa de aprendizado</label>
+                  <input type="range" id="opLr" min="-3" max="0" step="0.05" value="-1.3">
+                  <output id="opLrOut"></output>
+                </div>
+              </div>
+              <div class="ctl">
+                <button class="b primary" id="opRun" type="button">Rodar 150 passos</button>
+                <button class="b" id="opStep" type="button">+1 passo</button>
+                <button class="b" id="opReset" type="button">Reiniciar</button>
+                <label class="inl"><input type="checkbox" id="opNoise"> gradiente ruidoso (mini-lote)</label>
+              </div>
+              <canvas class="opt" id="opCanvas" aria-label="Curvas de nível de uma perda em forma de vale alongado, com as trajetórias de cinco otimizadores partindo do mesmo ponto"></canvas>
+              <table class="valtab" style="margin-top:.8rem">
+                <thead><tr><th>otimizador</th><th>ℒ atual</th></tr></thead>
+                <tbody id="opTab"></tbody>
+              </table>
+              <p class="hint" id="opK">passo 0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 08 · Otimizadores">
+          <h3>Três experimentos na corrida</h3>
+          <div class="ex" data-ex>
+            <span class="lab">1 · taxa pequena</span>
+            <p>Deixe a taxa em 0,01 e rode. Quem chega perto do mínimo em 150 passos?</p>
+            <button class="b" type="button" data-reveal>O que esperar</button>
+            <div class="sol" hidden>
+              <p>O SGD mal sai do lugar na direção θ₁, onde a curvatura é 80 vezes menor. O
+              momento acumula velocidade ao longo do vale e chega muito mais longe. Os adaptativos
+              (RMSprop, Adam) dividem pelo tamanho do gradiente de cada coordenada, então andam
+              igual nas duas direções — o vale deixa de ser estreito para eles.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">2 · taxa grande</span>
+            <p>Leve a taxa para perto de 0,6.</p>
+            <button class="b" type="button" data-reveal>O que esperar</button>
+            <div class="sol" hidden>
+              <p>O SGD passa a <strong>oscilar</strong> na direção estreita e, acima de 0,5,
+              diverge: a curvatura 4 impõe taxa &lt; 2/4. Os adaptativos não explodem, mas ficam
+              “pulando” em volta do mínimo com amplitude da ordem da taxa.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">3 · o Adagrad cansa</span>
+            <p>Com a taxa padrão, compare Adagrad e RMSprop.</p>
+            <button class="b" type="button" data-reveal>O que esperar</button>
+            <div class="sol" hidden>
+              <p>O Adagrad soma <strong>todos</strong> os gradientes² desde o início; o passo
+              efetivo só encolhe. Em RL, onde o alvo muda e o problema é não estacionário, isso é
+              ruim: o otimizador “para de aprender”. A média móvel do RMSprop esquece o passado,
+              e o Adam herda essa propriedade.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 09 ============ -->
+    <section id="juntando">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 09 · Juntando as peças">
+          <div class="sec-head">
+            <span class="n">§ 09</span>
+            <h2>Juntando as peças</h2>
+            <span class="sub">Tensor, rede, perda, gradiente, passo — e o Gymnasium entregando os dados</span>
+          </div>
+          <p>Todo treino em PyTorch repete o mesmo ciclo de cinco linhas:</p>
+          <div class="code" data-lang="python">optimizer.zero_grad()          <i># 1. apaga os gradientes do passo anterior</i>
+pred = net(x)                  <i># 2. forward</i>
+loss = loss_fn(pred, alvo)     <i># 3. compara com o alvo</i>
+loss.backward()                <i># 4. backward: calcula ∂loss/∂θ</i>
+optimizer.step()               <i># 5. o otimizador mexe em θ</i></div>
+          <p>Em Deep RL a única novidade é <strong>de onde vêm <code>x</code> e
+          <code>alvo</code></strong>: do ambiente e da própria rede.</p>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Juntando as peças">
+          <h3>Esboço de um passo de DQN</h3>
+          <div class="code" data-lang="python">net = nn.Sequential(nn.Linear(<u>4</u>, <u>128</u>), nn.ReLU(), nn.Linear(<u>128</u>, <u>2</u>))
+alvo_net = copy.deepcopy(net)                      <i># rede-alvo congelada</i>
+opt = torch.optim.Adam(net.parameters(), lr=<u>1e-4</u>)
+
+s, a, r, s2, term = buffer.sample(<u>64</u>)            <i># lote de transições do Gymnasium</i>
+q = net(s).gather(<u>1</u>, a.unsqueeze(<u>1</u>)).squeeze(<u>1</u>) <i># Q(s, a) das ações tomadas</i>
+
+<b>with</b> torch.no_grad():                              <i># o alvo não recebe gradiente</i>
+    y = r + gamma * alvo_net(s2).max(<u>1</u>).values * (<u>1</u> - term)
+
+loss = nn.functional.smooth_l1_loss(q, y)          <i># Huber</i>
+opt.zero_grad(); loss.backward(); opt.step()</div>
+          <div class="fichas">
+            <div class="ficha amb">
+              <span class="lab">(1 − term)</span>
+              <p>Só <code>terminated</code> zera o futuro; <code>truncated</code> não entra aqui
+              (§ 03).</p>
+            </div>
+            <div class="ficha rec">
+              <span class="lab">torch.no_grad()</span>
+              <p>O alvo é tratado como constante. Sem isso o gradiente também empurraria o alvo
+              — é a semi-gradiente das próximas aulas.</p>
+            </div>
+            <div class="ficha age">
+              <span class="lab">buffer.sample</span>
+              <p>O <i>replay buffer</i> quebra a correlação entre transições seguidas: os dados
+              ficam mais parecidos com os do supervisionado.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 09 · Juntando as peças">
+          <h3>Outras abordagens: não reinventar a roda</h3>
+          <p>Escrever o laço à mão é o melhor jeito de entender. Para usar em pesquisa, há
+          bibliotecas prontas — várias delas estão nos <i>requirements</i> do livro:</p>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Biblioteca</th><th>Estilo</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Stable-Baselines3</strong></td><td>algoritmos prontos e testados com API de uma linha: <code>PPO("MlpPolicy", env).learn(100_000)</code></td></tr>
+                <tr><td><strong>CleanRL</strong></td><td>cada algoritmo num único arquivo legível — ótimo para estudar</td></tr>
+                <tr><td><strong>TorchRL</strong></td><td>blocos modulares oficiais do ecossistema PyTorch</td></tr>
+                <tr><td><strong>PTAN</strong></td><td>a biblioteca do próprio Lapan, usada ao longo do livro</td></tr>
+                <tr><td><strong>Ray RLlib</strong></td><td>treino distribuído em cluster, em escala</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mais">
+            <summary>E fora do PyTorch?</summary>
+            <div class="corpo">
+              <p><strong>JAX</strong> (Google) segue a mesma lógica de tensores e gradientes
+              automáticos (<code>jax.grad</code>), com compilação JIT. Combinado com simuladores
+              escritos em JAX (Brax, MJX), o ambiente e a rede rodam juntos na GPU e o gargalo do
+              § 02 praticamente some.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section id="sintese">
+      <div class="wrap">
+        <div class="slide" data-sec="§ 10 · Síntese">
+          <div class="sec-head">
+            <span class="n">§ 10</span>
+            <h2>O que fica</h2>
+            <span class="sub">Um ambiente para amostrar e quatro peças para aprender</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="tri">
+              <thead><tr><th>Peça</th><th>Papel</th><th>No código</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Simulador</strong></td><td>amostra <span class="v">s′</span>, <span class="v">r</span> a partir de <span class="v">s</span>, <span class="v">a</span></td><td class="q">env.step(a)</td></tr>
+                <tr><td><strong>Tensor</strong></td><td>guarda dados, pesos e o histórico das operações</td><td class="q">torch.tensor</td></tr>
+                <tr><td><strong>Gradiente</strong></td><td>diz em que direção mexer em θ</td><td class="q">loss.backward()</td></tr>
+                <tr><td><strong>Perda</strong></td><td>define o que é errar; em RL, contra um alvo construído</td><td class="q">smooth_l1_loss(q, y)</td></tr>
+                <tr><td><strong>Otimizador</strong></td><td>dá o passo</td><td class="q">opt.step()</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="defn rec">
+            <span class="lab">A frase da aula</span>
+            <p>Deep RL é aprendizado supervisionado em que os dados vêm de um simulador e os
+            rótulos vêm do próprio agente — e quase todo o cuidado extra existe porque esses
+            rótulos se movem.</p>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Atividades">
+          <h3>Atividades</h3>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 1 · o preço de assistir</span>
+            <p>Rode 10 000 passos de CartPole com política aleatória duas vezes: com
+            <code>render_mode=None</code> e com <code>render_mode="human"</code>. Meça passos por
+            segundo nos dois casos. Depois repita com <code>gym.vector.SyncVectorEnv</code> e
+            <code>AsyncVectorEnv</code> para 1, 4 e 16 cópias.</p>
+            <button class="b" type="button" data-reveal>O que reportar</button>
+            <div class="sol" hidden>
+              <p>A razão entre os tempos com e sem renderização, e em que número de cópias o
+              <code>AsyncVectorEnv</code> passa a valer a pena. Para um ambiente tão barato quanto o
+              CartPole, o custo de comunicação entre processos pode ser maior que o do próprio
+              passo — discuta por quê.</p>
+            </div>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 2 · autograd contra a mão</span>
+            <p>Para <span class="v">L</span> = (<span class="v">w</span>·<span class="v">x</span> + <span class="v">b</span> − <span class="v">t</span>)²,
+            deduza ∂L/∂w e ∂L/∂b à mão e confira com <code>L.backward()</code> para três valores
+            de (<span class="v">w</span>, <span class="v">b</span>). Depois escreva um laço de 100
+            passos com <code>torch.optim.SGD</code> e outro com <code>Adam</code> e compare.</p>
+          </div>
+          <div class="ex" data-ex>
+            <span class="lab">Atividade 3 · uma rede que imita a regra</span>
+            <p>Colete 5 000 pares (obs, ação) da regra θ + 0,5·θ̇ da demo do § 03 e treine uma rede
+            pequena com <code>CrossEntropyLoss</code> para imitá-la. Avalie a rede no ambiente.</p>
+            <button class="b" type="button" data-reveal>Para discutir</button>
+            <div class="sol" hidden>
+              <p>Isso é <i>behavior cloning</i>: aprendizado supervisionado puro, com rótulo. Funciona
+              aqui porque existe um “professor”. Em RL não existe — e é essa diferença que as
+              próximas aulas vão atacar.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-sec="§ 10 · Atividades">
+          <div class="note">
+            <span class="lab">Próxima aula</span>
+            <p>Com um simulador em mãos, dá para aprender sem conhecer
+            <span class="v">p</span>(<span class="v">s′</span>,<span class="v">r</span>|<span class="v">s</span>,<span class="v">a</span>):
+            os <strong>métodos de Monte Carlo</strong> estimam valor pela média dos retornos de
+            episódios amostrados.</p>
+          </div>
+          <h3>Material suplementar</h3>
+          <ul>
+            <li>Lapan, M. (2024), <i>Deep Reinforcement Learning Hands-on</i>, 3ª ed., capítulos 2 e 3 — Gymnasium e PyTorch.</li>
+            <li><a href="https://github.com/PacktPublishing/Deep-Reinforcement-Learning-Hands-On-Third-Edition">Repositório do livro</a>.</li>
+            <li><a href="https://gymnasium.farama.org/">Documentação do Gymnasium</a>.</li>
+            <li><a href="https://pytorch.org/tutorials/beginner/basics/intro.html">Tutorial básico do PyTorch</a> e o <a href="https://pytorch.org/tutorials/intermediate/reinforcement_q_learning.html">tutorial de DQN no CartPole</a>.</li>
+            <li>Mnih, V. et al. (2015), <i>Human-level control through deep reinforcement learning</i>, Nature.</li>
+            <li>Sutton &amp; Barto, <i>Reinforcement Learning: An Introduction</i>, capítulo 11 — o exemplo <span class="v">w</span>, 2<span class="v">w</span> da demo do § 07.</li>
+            <li><a href="https://github.com/glauberrleite/curso-aprendizado-de-maquina/blob/main/04-simulacao-aprendizado-profundo/README.md">Notas desta aula</a>, em Markdown.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="hud" id="hud">
+  <span class="bar" id="hudBar"></span>
+  <span class="where" id="hudWhere"></span>
+  <span class="count" id="hudCount"></span>
+  <span class="sep"></span>
+  <button type="button" id="hudZoomOut" aria-label="Diminuir fonte">A−</button>
+  <span class="zoom" id="hudZoom">100%</span>
+  <button type="button" id="hudZoomIn" aria-label="Aumentar fonte">A+</button>
+  <span class="sep"></span>
+  <button type="button" id="hudPrev" aria-label="Slide anterior">←</button>
+  <button type="button" id="hudNext" aria-label="Próximo slide">→</button>
+  <button type="button" id="hudExit">Sair</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function $(id) { return document.getElementById(id); }
+  function num(x, d) { return x.toFixed(d === undefined ? 2 : d).replace(".", ","); }
+  function fam(varname) { return (css(varname).split(",")[0] || "sans-serif").replace(/"/g, ""); }
+  function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+  function milhar(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+
+  function wireSeg(id, cb) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-k]");
+      if (!b) return;
+      Array.prototype.forEach.call(el.querySelectorAll("button[data-k]"), function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      cb(b.getAttribute("data-k"));
+    });
+  }
+
+  function wireSld(id, outId, fmt, cb) {
+    var el = $(id), out = $(outId);
+    function upd() { out.textContent = fmt(parseFloat(el.value)); cb(parseFloat(el.value)); }
+    el.addEventListener("input", upd);
+    upd();
+  }
+
+  /* Devolve null quando o canvas não tem caixa de layout (slide oculto). */
+  function fit(canvas) {
+    if (!canvas) return null;
+    var r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+
+  /* moldura de gráfico: devolve conversores de dados para pixels */
+  function eixos(ctx, f, x0, x1, y0, y1, rotX, rotY, casas, casasX) {
+    var L = 46, R = 10, T = 22, B = 32;
+    var w = f.w - L - R, h = f.h - T - B;
+    ctx.save();
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(L, T); ctx.lineTo(L, T + h); ctx.lineTo(L + w, T + h);
+    ctx.stroke();
+    ctx.fillStyle = css("--ink-mute");
+    ctx.font = "10px " + fam("--mono");
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (var i = 0; i <= 4; i++) {
+      var vy = y0 + (y1 - y0) * i / 4, py = T + h - (h * i / 4);
+      ctx.fillText(num(vy, casas === undefined ? 1 : casas), L - 6, py);
+      if (i > 0) {
+        ctx.strokeStyle = css("--rule-soft");
+        ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + w, py); ctx.stroke();
+      }
+    }
+    ctx.textBaseline = "top";
+    for (var j = 0; j <= 4; j++) {
+      var vx = x0 + (x1 - x0) * j / 4, px = L + w * j / 4;
+      ctx.textAlign = j === 0 ? "left" : (j === 4 ? "right" : "center");
+      ctx.fillText(casasX ? num(vx, casasX) : String(Math.round(vx)), px, T + h + 6);
+    }
+    ctx.font = "10px " + fam("--sans");
+    ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillText(rotX, L + w, T + h + 18);
+    ctx.textAlign = "left"; ctx.fillText(rotY, 0, 3);
+    ctx.restore();
+    return {
+      x: function (v) { return L + w * (v - x0) / (x1 - x0); },
+      y: function (v) { return T + h - h * (v - y0) / (y1 - y0); },
+      L: L, T: T, w: w, h: h
+    };
+  }
+
+  function linha(ctx, pts, cor, larg, tracejado) {
+    ctx.save();
+    ctx.strokeStyle = cor; ctx.lineWidth = larg || 2;
+    if (tracejado) ctx.setLineDash(tracejado);
+    ctx.beginPath();
+    pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function seta(ctx, x0, y0, x1, y1, cor, larg) {
+    var ang = Math.atan2(y1 - y0, x1 - x0), t = 7 + (larg || 2);
+    ctx.save();
+    ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = larg || 2;
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    ctx.lineTo(x1 - Math.cos(ang) * t * .6, y1 - Math.sin(ang) * t * .6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - t * Math.cos(ang - .45), y1 - t * Math.sin(ang - .45));
+    ctx.lineTo(x1 - t * Math.cos(ang + .45), y1 - t * Math.sin(ang + .45));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ============================================================
+     CARTPOLE — mesma física do CartPole-v1 do Gymnasium
+     (integração de Euler, τ = 0,02 s, força ±10 N)
+     ============================================================ */
+  var CP = { g: 9.8, mc: 1.0, mp: 0.1, l: 0.5, F: 10, tau: 0.02,
+             thMax: 12 * Math.PI / 180, xMax: 2.4, tMax: 500 };
+
+  function cpNovo() {
+    return { s: [0, 0, 0, 0].map(function () { return Math.random() * 0.1 - 0.05; }),
+             t: 0, G: 0, fim: null, a: -1 };
+  }
+
+  function cpPasso(ep, a) {
+    var s = ep.s, tot = CP.mc + CP.mp, pml = CP.mp * CP.l;
+    var F = a === 1 ? CP.F : -CP.F;
+    var c = Math.cos(s[2]), sn = Math.sin(s[2]);
+    var tmp = (F + pml * s[3] * s[3] * sn) / tot;
+    var thAcc = (CP.g * sn - c * tmp) / (CP.l * (4 / 3 - CP.mp * c * c / tot));
+    var xAcc = tmp - pml * thAcc * c / tot;
+    ep.s = [s[0] + CP.tau * s[1], s[1] + CP.tau * xAcc, s[2] + CP.tau * s[3], s[3] + CP.tau * thAcc];
+    ep.t++; ep.G += 1; ep.a = a;
+    if (Math.abs(ep.s[0]) > CP.xMax || Math.abs(ep.s[2]) > CP.thMax) ep.fim = "terminated";
+    else if (ep.t >= CP.tMax) ep.fim = "truncated";
+    return ep;
+  }
+
+  function polHeur(s) { return s[2] + 0.5 * s[3] > 0 ? 1 : 0; }
+
+  /* desenha o carrinho: y0 = trilho, esc = pixels por metro */
+  function cpDesenha(ctx, w, h, ep, opts) {
+    var esc = Math.min(w / (2 * CP.xMax + 1.2), h / 1.9);
+    var cx = w / 2, y0 = h * 0.78;
+    var cor = ep.fim === "terminated" ? css("--alerta") : css("--ambiente");
+
+    /* trilho e limites */
+    ctx.save();
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - (CP.xMax + .5) * esc, y0); ctx.lineTo(cx + (CP.xMax + .5) * esc, y0); ctx.stroke();
+    ctx.setLineDash([3, 4]);
+    [-CP.xMax, CP.xMax].forEach(function (xl) {
+      ctx.beginPath(); ctx.moveTo(cx + xl * esc, y0 - 1.2 * esc); ctx.lineTo(cx + xl * esc, y0 + 10); ctx.stroke();
+    });
+    ctx.restore();
+
+    var px = cx + ep.s[0] * esc;
+    var cw = 0.5 * esc, ch = 0.26 * esc;
+
+    /* cone de ângulo permitido */
+    if (opts && opts.cone) {
+      ctx.save();
+      ctx.fillStyle = css("--ambiente-bg");
+      ctx.beginPath(); ctx.moveTo(px, y0 - ch);
+      ctx.arc(px, y0 - ch, 2 * CP.l * esc * 1.05, -Math.PI / 2 - CP.thMax, -Math.PI / 2 + CP.thMax);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    /* carrinho */
+    ctx.fillStyle = css("--surface-2"); ctx.strokeStyle = cor; ctx.lineWidth = 2;
+    ctx.fillRect(px - cw / 2, y0 - ch, cw, ch); ctx.strokeRect(px - cw / 2, y0 - ch, cw, ch);
+    /* haste (comprimento total 2l) */
+    var len = 2 * CP.l * esc;
+    var tx = px + Math.sin(ep.s[2]) * len, ty = y0 - ch - Math.cos(ep.s[2]) * len;
+    ctx.strokeStyle = cor; ctx.lineWidth = Math.max(3, esc * 0.06); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(px, y0 - ch); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = css("--ink");
+    ctx.beginPath(); ctx.arc(px, y0 - ch, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    /* força aplicada */
+    if (ep.a >= 0) {
+      var dir = ep.a === 1 ? 1 : -1, yy = y0 - ch / 2;
+      var xa = dir > 0 ? px - cw / 2 - 34 : px + cw / 2 + 34, xb = dir > 0 ? px - cw / 2 - 4 : px + cw / 2 + 4;
+      seta(ctx, xa, yy, xb, yy, css("--agente"), 2.5);
+    }
+
+    /* contador */
+    ctx.font = "13px " + fam("--mono"); ctx.textBaseline = "top";
+    ctx.fillStyle = css("--recompensa"); ctx.textAlign = "right";
+    ctx.fillText("t = " + ep.t + " · retorno " + ep.G, w - 6, 6);
+    if (ep.fim) {
+      ctx.fillStyle = ep.fim === "terminated" ? css("--alerta") : css("--recompensa");
+      ctx.fillText(ep.fim + " = True", w - 6, 22);
+    }
+  }
+
+  /* ---------------- capa ---------------- */
+  var hero = { ep: cpNovo(), acc: 0, last: 0, pausa: 0 };
+
+  function drawHero() {
+    var f = fit($("heroCanvas"));
+    if (!f) return;
+    cpDesenha(f.ctx, f.w, f.h, hero.ep, { cone: false });
+  }
+
+  function heroTick(now) {
+    if (!hero.last) hero.last = now;
+    var dt = Math.min(100, now - hero.last); hero.last = now;
+    var visivel = !isPresent() || (slides[cur] && slides[cur].contains($("heroCanvas")));
+    if (visivel) {
+      if (hero.ep.fim) {
+        hero.pausa += dt;
+        if (hero.pausa > 900) { hero.ep = cpNovo(); hero.pausa = 0; }
+      } else {
+        hero.acc += dt;
+        while (hero.acc >= 40 && !hero.ep.fim) {
+          hero.acc -= 40;
+          /* regra boa com ruído: às vezes o agente erra e a haste cai */
+          var a = Math.random() < 0.28 ? (Math.random() < .5 ? 0 : 1) : polHeur(hero.ep.s);
+          cpPasso(hero.ep, a);
+        }
+      }
+      drawHero();
+    }
+    requestAnimationFrame(heroTick);
+  }
+
+  /* ---------------- demo CartPole ---------------- */
+  var cp = { ep: cpNovo(), modo: "man", rodando: false, last: 0, acc: 0, hist: [] };
+  var cpLog = $("cpLog");
+
+  function cpLogLinha(html) {
+    var d = document.createElement("div");
+    d.innerHTML = html;
+    cpLog.appendChild(d);
+    while (cpLog.childNodes.length > 60) cpLog.removeChild(cpLog.firstChild);
+    cpLog.scrollTop = cpLog.scrollHeight;
+  }
+
+  function cpReset() {
+    cp.ep = cpNovo();
+    cpLogLinha('obs, info = env.reset()  <span class="s">obs = [' + cp.ep.s.map(function (v) { return num(v, 3); }).join("; ") + ']</span>');
+    cpUpd();
+  }
+
+  function cpAgir(a) {
+    if (cp.ep.fim) cpReset();
+    cpPasso(cp.ep, a);
+    var fimTxt = cp.ep.fim === "terminated" ? '<span class="x">terminated=True</span>'
+               : (cp.ep.fim === "truncated" ? '<span class="r">truncated=True</span>' : "False, False");
+    cpLogLinha('<span class="a">step(' + a + ')</span> → <span class="s">θ=' + num(cp.ep.s[2] * 180 / Math.PI, 1) +
+      '°</span>, <span class="r">r=1</span>, ' + fimTxt);
+    if (cp.ep.fim) {
+      cp.hist.push(cp.ep.G);
+      if (cp.hist.length > 10) cp.hist.shift();
+    }
+    cpUpd();
+  }
+
+  function cpUpd() {
+    var s = cp.ep.s;
+    $("cpX").textContent = num(s[0], 2);
+    $("cpXd").textContent = num(s[1], 2);
+    $("cpTh").textContent = num(s[2] * 180 / Math.PI, 1);
+    $("cpThd").textContent = num(s[3], 2);
+    $("cpG").textContent = String(cp.ep.G);
+    $("cpMed").textContent = cp.hist.length
+      ? num(cp.hist.reduce(function (a, b) { return a + b; }, 0) / cp.hist.length, 1) + " (" + cp.hist.length + ")"
+      : "—";
+    var man = cp.modo === "man";
+    $("cpL").disabled = !man; $("cpR").disabled = !man;
+    $("cpRun").disabled = man;
+    $("cpRun").textContent = cp.rodando ? "Pausar" : "Rodar";
+    drawCp();
+  }
+
+  function drawCp() {
+    var f = fit($("cpCanvas"));
+    if (!f) return;
+    cpDesenha(f.ctx, f.w, f.h, cp.ep, { cone: true });
+  }
+
+  function cpTick(now) {
+    if (!cp.rodando) return;
+    if (!cp.last) cp.last = now;
+    cp.acc += Math.min(100, now - cp.last); cp.last = now;
+    while (cp.acc >= 30) {
+      cp.acc -= 30;
+      if (cp.ep.fim) { cpReset(); break; }
+      cpAgir(cp.modo === "heur" ? polHeur(cp.ep.s) : (Math.random() < .5 ? 0 : 1));
+    }
+    requestAnimationFrame(cpTick);
+  }
+
+  function cpPara() { cp.rodando = false; cp.last = 0; cp.acc = 0; }
+
+  wireSeg("cpSeg", function (k) { cp.modo = k; cpPara(); cp.hist = []; cpReset(); });
+  $("cpL").addEventListener("click", function () { cpAgir(0); });
+  $("cpR").addEventListener("click", function () { cpAgir(1); });
+  $("cpReset").addEventListener("click", function () { cpReset(); });
+  $("cpRun").addEventListener("click", function () {
+    if (cp.rodando) { cpPara(); cpUpd(); return; }
+    cp.rodando = true; cpUpd();
+    requestAnimationFrame(cpTick);
+  });
+
+  /* ============================================================
+     SIMULAÇÃO BARATA — calculadora de tempo
+     ============================================================ */
+  var ch = { passo: 1, par: 1, n: 1e6, render: false };
+
+  function tempoFmt(s) {
+    if (s < 1) return num(s * 1000, 0) + " ms";
+    if (s < 120) return num(s, 1) + " s";
+    if (s < 7200) return num(s / 60, 1) + " min";
+    if (s < 172800) return num(s / 3600, 1) + " h";
+    if (s < 3.15e7) return num(s / 86400, 1) + " dias";
+    return num(s / 3.15e7, 1) + " anos";
+  }
+  function passoFmt(ms) { return ms < 1 ? num(ms * 1000, 0) + " µs" : num(ms, ms < 10 ? 1 : 0) + " ms"; }
+
+  function chUpd() {
+    var custo = ch.passo + (ch.render ? 1000 / 60 : 0);             /* ms por passo */
+    var sps = ch.par * 1000 / custo;
+    var T = ch.n / sps;
+    $("chSps").textContent = sps >= 1e6 ? num(sps / 1e6, 1) + " mi" : milhar(sps);
+    $("chT").textContent = tempoFmt(T);
+    var msg = $("chMsg");
+    if (T > 86400 * 7) { msg.className = "verdict bad"; msg.textContent = "Mais de uma semana por experimento. Com vários valores de hiperparâmetro e sementes, isso inviabiliza a pesquisa."; }
+    else if (T > 3600 * 4) { msg.className = "verdict rec"; msg.textContent = "Horas por experimento: dá para fazer, mas cada ideia vira um dia de espera."; }
+    else { msg.className = "verdict ok"; msg.textContent = "Ciclo curto: dá para testar uma ideia, olhar o resultado e mudar na mesma tarde."; }
+    if (ch.render && ch.passo < 5) msg.textContent += " Repare que a renderização, sozinha, domina o custo do passo.";
+  }
+
+  wireSld("chStep", "chStepOut", function (v) { return passoFmt(Math.pow(10, v)); }, function (v) { ch.passo = Math.pow(10, v); chUpd(); });
+  wireSld("chPar", "chParOut", function (v) { return milhar(Math.pow(2, v)); }, function (v) { ch.par = Math.pow(2, v); chUpd(); });
+  wireSld("chN", "chNOut", function (v) {
+    var n = Math.pow(10, v);
+    return n >= 1e6 ? num(n / 1e6, n < 1e7 ? 1 : 0) + " mi" : milhar(n);
+  }, function (v) { ch.n = Math.pow(10, v); chUpd(); });
+  $("chRender").addEventListener("change", function () { ch.render = this.checked; chUpd(); });
+
+  /* ============================================================
+     TENSORES — calculadora de formato e memória
+     ============================================================ */
+  var ts = { k: "cp", dt: "f32", B: 32 };
+  var TS = {
+    cp:    { dims: [4],          nome: "observação do CartPole" },
+    raw:   { dims: [210, 160, 3], nome: "quadro RGB do emulador Atari" },
+    atari: { dims: [4, 84, 84],  nome: "4 quadros 84×84 em tons de cinza, empilhados" },
+    q:     { dims: [6],          nome: "um valor Q por ação (Pong tem 6 ações)" }
+  };
+
+  function bytesFmt(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return num(b / 1024, 1) + " KB";
+    if (b < 1073741824) return num(b / 1048576, 1) + " MB";
+    return num(b / 1073741824, 1) + " GB";
+  }
+
+  function tsUpd() {
+    var c = TS[ts.k];
+    var shape = [ts.B].concat(c.dims);
+    var el = shape.reduce(function (a, b) { return a * b; }, 1);
+    var bytes = el * (ts.dt === "f32" ? 4 : 1);
+    $("tsShape").textContent = "[" + shape.join(", ") + "]";
+    $("tsEl").textContent = milhar(el);
+    $("tsMem").textContent = bytesFmt(bytes);
+    var msg = $("tsMsg");
+    var txt = "Primeira dimensão: o lote de " + milhar(ts.B) + " exemplos; o resto é " + c.nome + ".";
+    if ((ts.k === "cp" || ts.k === "q") && ts.dt === "u8") {
+      msg.className = "verdict bad";
+      msg.textContent = "Não faz sentido: esses valores são reais, uint8 só guarda inteiros de 0 a 255.";
+      return;
+    }
+    if (bytes > 8 * 1073741824) {
+      msg.className = "verdict bad";
+      msg.textContent = txt + " Isso não cabe na memória de uma GPU comum. É o tamanho de um replay buffer de DQN guardado sem cuidado — por isso ele guarda quadros em uint8 e sem repetir os que se sobrepõem entre pilhas.";
+    } else if (bytes > 256 * 1048576) {
+      msg.className = "verdict rec";
+      msg.textContent = txt + " Já pesa: armazenar em uint8 e converter para float só na hora do lote economiza 4×.";
+    } else {
+      msg.className = "verdict ok";
+      msg.textContent = txt;
+    }
+  }
+
+  wireSeg("tsSeg", function (k) { ts.k = k; tsUpd(); });
+  wireSeg("tsDt", function (k) { ts.dt = k; tsUpd(); });
+  wireSld("tsB", "tsBOut", function (v) { return milhar(Math.round(Math.pow(10, v))); },
+    function (v) { ts.B = Math.round(Math.pow(10, v)); tsUpd(); });
+
+  /* ============================================================
+     AUTOGRAD — L = (w·x + b − t)²
+     ============================================================ */
+  var ag = { w: 1, b: 0, x: 2, t: 5, bwd: false, k: 0, lr: 0.05 };
+
+  function agConta() {
+    var u = ag.w * ag.x, yh = u + ag.b, e = yh - ag.t, L = e * e;
+    var dE = 2 * e;                 /* ∂L/∂e */
+    return { u: u, yh: yh, e: e, L: L, dE: dE, dYh: dE, dU: dE, dB: dE, dW: dE * ag.x, dX: dE * ag.w };
+  }
+
+  function drawAg() {
+    var f = fit($("agCanvas"));
+    if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h, c = agConta();
+    var yM = h * 0.52, r = Math.min(24, h * 0.1);
+    function X(p) { return w * p; }
+    var nos = {
+      w:  { x: X(.07), y: yM - h * .18, t: "w",  val: ag.w, g: c.dW, param: true },
+      x:  { x: X(.07), y: yM + h * .22, t: "x",  val: ag.x, g: null },
+      mul:{ x: X(.22), y: yM + h * .02, t: "×",  val: c.u, g: c.dU, op: true },
+      b:  { x: X(.33), y: yM - h * .3,  t: "b",  val: ag.b, g: c.dB, param: true },
+      add:{ x: X(.44), y: yM + h * .02, t: "+",  val: c.yh, g: c.dYh, op: true },
+      tt: { x: X(.55), y: yM - h * .3,  t: "t",  val: ag.t, g: null },
+      sub:{ x: X(.66), y: yM + h * .02, t: "−",  val: c.e, g: c.dE, op: true },
+      sq: { x: X(.84), y: yM + h * .02, t: "²",  val: c.L, g: 1, op: true, fim: true }
+    };
+    var arestas = [["w", "mul"], ["x", "mul"], ["mul", "add"], ["b", "add"], ["add", "sub"], ["tt", "sub"], ["sub", "sq"]];
+
+    ctx.lineWidth = 1.5;
+    arestas.forEach(function (a) {
+      var A = nos[a[0]], B = nos[a[1]];
+      var ang = Math.atan2(B.y - A.y, B.x - A.x);
+      seta(ctx, A.x + Math.cos(ang) * r, A.y + Math.sin(ang) * r,
+                B.x - Math.cos(ang) * (r + 2), B.y - Math.sin(ang) * (r + 2), css("--ink-mute"), 1.3);
+      if (ag.bwd && B.g !== null && A.g !== null) {
+        /* seta de volta, deslocada para o lado */
+        var ox = -Math.sin(ang) * 7, oy = Math.cos(ang) * 7;
+        ctx.save(); ctx.setLineDash([4, 3]);
+        seta(ctx, B.x - Math.cos(ang) * (r + 2) + ox, B.y - Math.sin(ang) * (r + 2) + oy,
+                  A.x + Math.cos(ang) * (r + 2) + ox, A.y + Math.sin(ang) * (r + 2) + oy, css("--agente"), 1.3);
+        ctx.restore();
+      }
+    });
+    /* saída L */
+    seta(ctx, nos.sq.x + r, nos.sq.y, w - 12, nos.sq.y, css("--recompensa"), 1.5);
+
+    Object.keys(nos).forEach(function (k) {
+      var n = nos[k];
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = n.param ? css("--agente-bg") : (n.op ? css("--surface-2") : css("--surface"));
+      ctx.fill();
+      ctx.strokeStyle = n.param ? css("--agente") : (n.fim ? css("--recompensa") : css("--rule"));
+      ctx.lineWidth = n.param || n.fim ? 2 : 1; ctx.stroke();
+      ctx.fillStyle = css("--ink");
+      ctx.font = (n.op ? "600 15px " : "italic 15px ") + fam(n.op ? "--sans" : "--serif");
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(n.t, n.x, n.y + 1);
+      /* valor do forward acima, gradiente embaixo — com fundo para não brigar com as setas */
+      ctx.font = "11px " + fam("--mono");
+      etiqueta(ctx, num(n.val, 2), n.x, n.y - r - 9, n.fim ? css("--recompensa") : css("--ink-soft"));
+      if (ag.bwd && n.g !== null) etiqueta(ctx, "∂L = " + num(n.g, 2), n.x, n.y + r + 9, css("--agente"));
+    });
+    ctx.font = "11px " + fam("--mono"); ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillStyle = css("--recompensa");
+    ctx.fillText("L", w - 4, nos.sq.y - 4);
+  }
+
+  function etiqueta(ctx, txt, x, y, cor) {
+    var tw = ctx.measureText(txt).width;
+    ctx.fillStyle = css("--surface");
+    ctx.fillRect(x - tw / 2 - 3, y - 7, tw + 6, 14);
+    ctx.fillStyle = cor; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, x, y);
+  }
+
+  function agUpd() {
+    var c = agConta();
+    $("agL").textContent = num(c.L, 3);
+    $("agGw").textContent = ag.bwd ? num(c.dW, 2) : "?";
+    $("agGb").textContent = ag.bwd ? num(c.dB, 2) : "?";
+    $("agK").textContent = String(ag.k);
+    $("agStep").disabled = !ag.bwd;
+    drawAg();
+  }
+
+  function agSync() {
+    $("agW").value = ag.w; $("agWOut").textContent = num(ag.w, 2);
+    $("agB").value = ag.b; $("agBOut").textContent = num(ag.b, 2);
+  }
+
+  wireSeg("agSeg", function (k) { ag.bwd = k === "bwd"; agUpd(); });
+  wireSld("agW", "agWOut", function (v) { return num(v, 2); }, function (v) { ag.w = v; agUpd(); });
+  wireSld("agB", "agBOut", function (v) { return num(v, 2); }, function (v) { ag.b = v; agUpd(); });
+  $("agStep").addEventListener("click", function () {
+    var c = agConta();
+    ag.w = clamp(ag.w - ag.lr * c.dW, -2, 4);
+    ag.b = clamp(ag.b - ag.lr * c.dB, -3, 3);
+    ag.k++; agSync(); agUpd();
+  });
+  $("agReset").addEventListener("click", function () { ag.w = 1; ag.b = 0; ag.k = 0; agSync(); agUpd(); });
+
+  /* ============================================================
+     ALVO QUE SE MOVE
+     ============================================================ */
+  var mt = { modo: "fixo", a: 0.2, g: 0.9, N: 60, C: 10 };
+
+  function mtSimula() {
+    var Q = [], Y = [], q, tgt;
+    if (mt.modo === "w2w") {
+      /* Sutton & Barto, ex. 11.1: v(s1) = w, v(s2) = 2w, s1 → s2 com r = 0 */
+      q = 1;
+      for (var i = 0; i <= mt.N; i++) {
+        var y = mt.g * 2 * q;
+        Q.push(q); Y.push(y);
+        q = q + mt.a * (y - q);
+      }
+      return { Q: Q, Y: Y, real: 0 };
+    }
+    var real = 1 / (1 - mt.g);
+    q = 0; tgt = 0;
+    for (var k = 0; k <= mt.N; k++) {
+      if (mt.modo === "rede" && k % mt.C === 0) tgt = q;
+      var yy = mt.modo === "fixo" ? real : 1 + mt.g * (mt.modo === "boot" ? q : tgt);
+      Q.push(q); Y.push(yy);
+      q = q + mt.a * (yy - q);
+    }
+    return { Q: Q, Y: Y, real: real };
+  }
+
+  function drawMt() {
+    var f = fit($("mtCanvas"));
+    if (!f) return;
+    var ctx = f.ctx, s = mtSimula();
+    var todos = s.Q.concat(s.Y, [s.real, 0]).filter(isFinite);
+    var hi = Math.max.apply(null, todos), lo = Math.min.apply(null, todos);
+    var cap = Math.max(12, Math.abs(s.real) * 1.4);
+    hi = Math.min(hi, cap * 4); lo = Math.max(lo, -cap * 4);
+    if (hi - lo < 1e-6) hi = lo + 1;
+    var pad = (hi - lo) * 0.08;
+    var ax = eixos(ctx, f, 0, mt.N, lo - pad, hi + pad, "passo de treino", "valor", 1);
+    function pts(arr) {
+      return arr.map(function (v, i) { return [ax.x(i), ax.y(clamp(v, lo - pad, hi + pad))]; });
+    }
+    /* valor verdadeiro */
+    ctx.save();
+    ctx.fillStyle = css("--ink-mute"); ctx.font = "10px " + fam("--sans");
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    linha(ctx, [[ax.x(0), ax.y(s.real)], [ax.x(mt.N), ax.y(s.real)]], css("--ink-mute"), 1, [2, 4]);
+    ctx.fillText("valor verdadeiro", ax.x(0) + 4, ax.y(s.real) - 2);
+    ctx.restore();
+    if (mt.modo === "rede") {
+      ctx.save(); ctx.strokeStyle = css("--rule-soft"); ctx.setLineDash([2, 3]);
+      for (var k = mt.C; k < mt.N; k += mt.C) {
+        ctx.beginPath(); ctx.moveTo(ax.x(k), ax.T); ctx.lineTo(ax.x(k), ax.T + ax.h); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    linha(ctx, pts(s.Y), css("--recompensa"), 2, [5, 3]);
+    linha(ctx, pts(s.Q), css("--agente"), 2.2);
+  }
+
+  function mtUpd() {
+    var s = mtSimula(), msg = $("mtMsg"), fimQ = s.Q[s.Q.length - 1];
+    var real = s.real;
+    var txt;
+    if (mt.modo === "fixo") {
+      msg.className = "verdict ok";
+      txt = "O alvo é o valor verdadeiro 1/(1−γ) = " + num(real, 2) + ", parado. É regressão comum: a estimativa só se aproxima.";
+    } else if (mt.modo === "boot") {
+      msg.className = "verdict rec";
+      txt = "O alvo 1 + γQ sobe junto com a estimativa. Ainda converge para " + num(real, 2) +
+        ", mas bem mais devagar: com γ alto, a cada passo o erro só encolhe por (1 − α(1−γ)) = " + num(1 - mt.a * (1 - mt.g), 3) + ".";
+    } else if (mt.modo === "rede") {
+      msg.className = "verdict rec";
+      txt = "A cada " + mt.C + " passos a rede-alvo copia a estimativa (linhas pontilhadas). Entre as cópias o alvo fica parado e o problema volta a ser uma regressão comum: é o truque do DQN.";
+    } else {
+      var diverge = 2 * mt.g > 1;
+      msg.className = diverge ? "verdict bad" : "verdict ok";
+      txt = diverge
+        ? "Um único peso w define v(s₁) = w e v(s₂) = 2w. O alvo γ·2w é maior que w sempre que γ > 0,5, e cada passo aumenta w: diverge para ∞ (w = " + (isFinite(fimQ) ? num(fimQ, 1) : "∞") + "). Aproximação + bootstrap + dados fora da política = a “tríade mortal”."
+        : "Com γ ≤ 0,5 o alvo γ·2w fica abaixo de w e o peso encolhe até 0, o valor verdadeiro. Suba γ acima de 0,5.";
+    }
+    msg.textContent = txt;
+    drawMt();
+  }
+
+  wireSeg("mtSeg", function (k) { mt.modo = k; mtUpd(); });
+  wireSld("mtA", "mtAOut", function (v) { return num(v, 2); }, function (v) { mt.a = v; mtUpd(); });
+  wireSld("mtG", "mtGOut", function (v) { return num(v, 2); }, function (v) { mt.g = v; mtUpd(); });
+
+  /* ============================================================
+     HUBER × MSE × MAE
+     ============================================================ */
+  var hb = { d: 1, grad: false };
+
+  function drawHb() {
+    var f = fit($("hbCanvas"));
+    if (!f) return;
+    var ctx = f.ctx, E = 4, d = hb.d;
+    function mse(e) { return hb.grad ? 2 * e : e * e; }
+    function mae(e) { return hb.grad ? (e > 0 ? 1 : (e < 0 ? -1 : 0)) : Math.abs(e); }
+    function hub(e) {
+      var a = Math.abs(e);
+      if (hb.grad) return a <= d ? e : d * (e > 0 ? 1 : -1);
+      return a <= d ? 0.5 * e * e : d * (a - 0.5 * d);
+    }
+    var y0 = hb.grad ? -8 : 0, y1 = hb.grad ? 8 : 16;
+    var ax = eixos(ctx, f, -E, E, y0, y1, "erro e = Q − y", hb.grad ? "∂ℒ/∂e" : "ℒ(e)", 0);
+    function curva(fn) {
+      var p = [];
+      for (var i = 0; i <= 200; i++) {
+        var e = -E + 2 * E * i / 200;
+        p.push([ax.x(e), ax.y(clamp(fn(e), y0, y1))]);
+      }
+      return p;
+    }
+    /* faixa |e| ≤ δ */
+    ctx.save();
+    ctx.fillStyle = css("--agente-bg");
+    ctx.fillRect(ax.x(-d), ax.T, ax.x(d) - ax.x(-d), ax.h);
+    ctx.restore();
+    if (hb.grad) linha(ctx, [[ax.x(-E), ax.y(0)], [ax.x(E), ax.y(0)]], css("--rule"), 1);
+    linha(ctx, curva(mse), css("--alerta"), 2);
+    linha(ctx, curva(mae), css("--ambiente"), 2);
+    linha(ctx, curva(hub), css("--agente"), 2.6);
+    ctx.save();
+    ctx.fillStyle = css("--agente"); ctx.font = "10px " + fam("--mono");
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("|e| ≤ δ", ax.x(0), ax.T + 2);
+    ctx.restore();
+  }
+
+  wireSeg("hbSeg", function (k) { hb.grad = k === "g"; drawHb(); });
+  wireSld("hbD", "hbDOut", function (v) { return num(v, 2); }, function (v) { hb.d = v; drawHb(); });
+
+  /* ============================================================
+     CORRIDA DE OTIMIZADORES — ℒ = θ₁²/40 + 2θ₂²
+     ============================================================ */
+  var OPX = 5, OPY = 2.5;
+  var OPS = [
+    { k: "sgd",  nome: "SGD",           cor: "--ink-mute" },
+    { k: "mom",  nome: "SGD + momento", cor: "--ambiente" },
+    { k: "ada",  nome: "Adagrad",       cor: "--alerta" },
+    { k: "rms",  nome: "RMSprop",       cor: "--recompensa" },
+    { k: "adam", nome: "Adam",          cor: "--agente" }
+  ];
+  var op = { lr: 0.05, p0: [-4.5, 1.8], ruido: false, k: 0, on: { sgd: 1, mom: 1, ada: 1, rms: 1, adam: 1 }, st: {}, anim: 0, fundo: null, fundoKey: "" };
+
+  function opL(p) { return p[0] * p[0] / 40 + 2 * p[1] * p[1]; }
+  function opG(p) {
+    var g = [p[0] / 20, 4 * p[1]];
+    if (op.ruido) { g[0] += (Math.random() * 2 - 1) * 0.15; g[1] += (Math.random() * 2 - 1) * 1.5; }
+    return g;
+  }
+
+  function opReset() {
+    op.k = 0;
+    OPS.forEach(function (o) {
+      op.st[o.k] = { p: op.p0.slice(), v: [0, 0], s: [0, 0], m: [0, 0], traj: [op.p0.slice()], morto: false };
+    });
+    cancelAnimationFrame(op.anim); op.anim = 0;
+    opUpd();
+  }
+
+  function opPasso() {
+    op.k++;
+    var t = op.k, lr = op.lr;
+    OPS.forEach(function (o) {
+      var S = op.st[o.k];
+      if (S.morto) return;
+      var g = opG(S.p);
+      for (var i = 0; i < 2; i++) {
+        if (o.k === "sgd") S.p[i] -= lr * g[i];
+        else if (o.k === "mom") { S.v[i] = 0.9 * S.v[i] + g[i]; S.p[i] -= lr * S.v[i]; }
+        else if (o.k === "ada") { S.s[i] += g[i] * g[i]; S.p[i] -= lr * g[i] / (Math.sqrt(S.s[i]) + 1e-8); }
+        else if (o.k === "rms") { S.s[i] = 0.99 * S.s[i] + 0.01 * g[i] * g[i]; S.p[i] -= lr * g[i] / (Math.sqrt(S.s[i]) + 1e-8); }
+        else {
+          S.m[i] = 0.9 * S.m[i] + 0.1 * g[i];
+          S.v[i] = 0.999 * S.v[i] + 0.001 * g[i] * g[i];
+          var mh = S.m[i] / (1 - Math.pow(0.9, t)), vh = S.v[i] / (1 - Math.pow(0.999, t));
+          S.p[i] -= lr * mh / (Math.sqrt(vh) + 1e-8);
+        }
+      }
+      if (!isFinite(S.p[0]) || !isFinite(S.p[1]) || Math.abs(S.p[0]) > 1e3 || Math.abs(S.p[1]) > 1e3) S.morto = true;
+      S.traj.push(S.p.slice());
+    });
+  }
+
+  function drawOp() {
+    var cv = $("opCanvas"), f = fit(cv);
+    if (!f) return;
+    var ctx = f.ctx, w = f.w, h = f.h;
+    function X(x) { return (x + OPX) / (2 * OPX) * w; }
+    function Y(y) { return (OPY - y) / (2 * OPY) * h; }
+
+    /* mapa de calor em baixa resolução, com cache por tamanho e tema */
+    var key = w + "x" + h + css("--paper") + css("--ambiente");
+    if (op.fundoKey !== key) {
+      var res = 4, cw = Math.ceil(w / res), chh = Math.ceil(h / res);
+      var off = document.createElement("canvas"); off.width = cw; off.height = chh;
+      var octx = off.getContext("2d"), img = octx.createImageData(cw, chh);
+      var c1 = hexRgb(css("--surface")), c2 = hexRgb(css("--ambiente"));
+      for (var j = 0; j < chh; j++) for (var i = 0; i < cw; i++) {
+        var x = -OPX + (i + .5) / cw * 2 * OPX, y = OPY - (j + .5) / chh * 2 * OPY;
+        var v = Math.log(1 + opL([x, y])) / Math.log(1 + 13.1);
+        var a = clamp(v, 0, 1) * 0.55, q = (j * cw + i) * 4;
+        img.data[q] = c1[0] * (1 - a) + c2[0] * a;
+        img.data[q + 1] = c1[1] * (1 - a) + c2[1] * a;
+        img.data[q + 2] = c1[2] * (1 - a) + c2[2] * a;
+        img.data[q + 3] = 255;
+      }
+      octx.putImageData(img, 0, 0);
+      op.fundo = off; op.fundoKey = key;
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(op.fundo, 0, 0, w, h);
+
+    /* curvas de nível */
+    ctx.save();
+    ctx.strokeStyle = css("--rule"); ctx.lineWidth = 1;
+    [0.05, 0.2, 0.5, 1, 2, 4, 8].forEach(function (c) {
+      ctx.beginPath();
+      ctx.ellipse(X(0), Y(0), Math.sqrt(40 * c) / (2 * OPX) * w, Math.sqrt(c / 2) / (2 * OPY) * h, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.fillStyle = css("--ink");
+    ctx.beginPath(); ctx.arc(X(0), Y(0), 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    OPS.forEach(function (o) {
+      if (!op.on[o.k]) return;
+      var S = op.st[o.k];
+      var pts = S.traj.map(function (p) { return [X(clamp(p[0], -OPX * 3, OPX * 3)), Y(clamp(p[1], -OPY * 3, OPY * 3))]; });
+      linha(ctx, pts, css(o.cor), 1.8);
+      var ult = pts[pts.length - 1];
+      ctx.fillStyle = css(o.cor);
+      ctx.beginPath(); ctx.arc(ult[0], ult[1], 4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = css("--ink");
+    ctx.beginPath(); ctx.arc(X(op.p0[0]), Y(op.p0[1]), 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function hexRgb(c) {
+    c = c.trim();
+    if (c[0] === "#") {
+      if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+      return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)];
+    }
+    var m = c.match(/\d+/g) || [128, 128, 128];
+    return [+m[0], +m[1], +m[2]];
+  }
+
+  function opUpd() {
+    var tb = $("opTab"), linhas = [];
+    var melhor = null, mv = Infinity;
+    OPS.forEach(function (o) {
+      if (!op.on[o.k]) return;
+      var S = op.st[o.k], v = S.morto ? Infinity : opL(S.p);
+      if (v < mv) { mv = v; melhor = o.k; }
+    });
+    OPS.forEach(function (o) {
+      if (!op.on[o.k]) return;
+      var S = op.st[o.k], v = opL(S.p);
+      var txt = S.morto ? "divergiu" : (v < 1e-4 ? v.toExponential(1).replace(".", ",") : num(v, 4));
+      linhas.push('<tr' + (o.k === melhor ? ' class="best"' : "") + '><td style="color:var(' + o.cor + ')">' + o.nome +
+        '</td><td>' + txt + '</td></tr>');
+    });
+    tb.innerHTML = linhas.join("");
+    $("opK").textContent = "passo " + op.k + " · ponto inicial (" + num(op.p0[0], 1) + "; " + num(op.p0[1], 1) + ")";
+    drawOp();
+  }
+
+  function opRodar() {
+    cancelAnimationFrame(op.anim);
+    var alvo = op.k + 150;
+    function tick() {
+      for (var i = 0; i < 3 && op.k < alvo; i++) opPasso();
+      opUpd();
+      if (op.k < alvo) op.anim = requestAnimationFrame(tick); else op.anim = 0;
+    }
+    if (reduce) { while (op.k < alvo) opPasso(); opUpd(); }
+    else op.anim = requestAnimationFrame(tick);
+  }
+
+  $("opSeries").addEventListener("change", function (ev) {
+    var k = ev.target.getAttribute("data-k");
+    if (k) { op.on[k] = ev.target.checked; opUpd(); }
+  });
+  wireSld("opLr", "opLrOut", function (v) { var l = Math.pow(10, v); return num(l, l < 0.01 ? 4 : (l < 0.1 ? 3 : 2)); },
+    function (v) { op.lr = Math.pow(10, v); if (op.st.sgd) opReset(); });
+  $("opRun").addEventListener("click", opRodar);
+  $("opStep").addEventListener("click", function () { cancelAnimationFrame(op.anim); opPasso(); opUpd(); });
+  $("opReset").addEventListener("click", opReset);
+  $("opNoise").addEventListener("change", function () { op.ruido = this.checked; opReset(); });
+  $("opCanvas").addEventListener("click", function (ev) {
+    var r = this.getBoundingClientRect();
+    op.p0 = [-OPX + (ev.clientX - r.left) / r.width * 2 * OPX, OPY - (ev.clientY - r.top) / r.height * 2 * OPY];
+    opReset();
+  });
+
+  /* ---------------- tema ---------------- */
+  var themeBtn = $("themeBtn");
+  var modes = ["auto", "light", "dark"];
+  var labels = { auto: "Tema: automático", light: "Tema: claro", dark: "Tema: escuro" };
+  var mi = 0;
+  themeBtn.addEventListener("click", function () {
+    mi = (mi + 1) % modes.length;
+    var m = modes[mi];
+    if (m === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", m);
+    themeBtn.textContent = labels[m];
+    redrawAll();
+  });
+
+  /* ---------------- exercícios ---------------- */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function (btn) {
+    btn.setAttribute("data-lab", btn.textContent);
+    btn.addEventListener("click", function () {
+      var sol = btn.parentNode.querySelector(".sol");
+      if (sol.hasAttribute("hidden")) { sol.removeAttribute("hidden"); btn.textContent = "Ocultar"; }
+      else { sol.setAttribute("hidden", ""); btn.textContent = btn.getAttribute("data-lab") || "Mostrar"; }
+    });
+  });
+
+  /* ---------------- navegação (documento) ---------------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (isPresent()) return;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var i = secs.indexOf(e.target);
+        links.forEach(function (a, j) { a.classList.toggle("on", j === i); });
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  }
+
+  /* ============================================================
+     MODO APRESENTAÇÃO
+     ============================================================ */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var cur = 0;
+  var hudWhere = $("hudWhere"), hudCount = $("hudCount");
+  var hudBar = $("hudBar"), hudZoom = $("hudZoom");
+
+  function isPresent() { return root.getAttribute("data-mode") === "present"; }
+
+  var ps = 1;
+  try {
+    var saved = parseFloat(localStorage.getItem("ppgi071-ps"));
+    if (isFinite(saved) && saved >= .6 && saved <= 2.2) ps = saved;
+  } catch (e) {}
+
+  function applyPs() {
+    root.style.setProperty("--ps", String(ps));
+    hudZoom.textContent = Math.round(ps * 100) + "%";
+    try { localStorage.setItem("ppgi071-ps", String(ps)); } catch (e) {}
+    redrawAll();
+  }
+  function bumpPs(d) { ps = Math.min(2.2, Math.max(.6, Math.round((ps + d) * 100) / 100)); applyPs(); }
+
+  $("hudZoomIn").addEventListener("click", function () { bumpPs(.1); });
+  $("hudZoomOut").addEventListener("click", function () { bumpPs(-.1); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, j) { s.classList.toggle("on", j === cur); });
+    hudWhere.innerHTML = "<b>" + (slides[cur].getAttribute("data-sec") || "") + "</b>";
+    hudCount.textContent = (cur + 1) + " / " + slides.length;
+    hudBar.style.width = (((cur + 1) / slides.length) * 100) + "%";
+    slides[cur].scrollTop = 0;
+    redrawAll();
+  }
+
+  function enterPresent() {
+    var best = 0, bestD = Infinity, mid = window.scrollY + window.innerHeight / 3;
+    slides.forEach(function (s, j) {
+      var el = s.firstElementChild;
+      if (!el) return;
+      var d = Math.abs(el.getBoundingClientRect().top + window.scrollY - mid);
+      if (d < bestD) { bestD = d; best = j; }
+    });
+    root.setAttribute("data-mode", "present");
+    if (root.requestFullscreen) root.requestFullscreen().catch(function () {});
+    applyPs();
+    show(best);
+  }
+
+  function exitPresent() {
+    root.removeAttribute("data-mode");
+    slides.forEach(function (s) { s.classList.remove("on"); });
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    var el = slides[cur] && slides[cur].firstElementChild;
+    if (el) el.scrollIntoView({ block: "center" });
+    redrawAll();
+  }
+
+  $("presentBtn").addEventListener("click", enterPresent);
+  $("hudExit").addEventListener("click", exitPresent);
+  $("hudNext").addEventListener("click", function () { show(cur + 1); });
+  $("hudPrev").addEventListener("click", function () { show(cur - 1); });
+
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && isPresent()) exitPresent();
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target.tagName === "INPUT") return;
+    if (!isPresent()) {
+      if (ev.key === "p" || ev.key === "P") { ev.preventDefault(); enterPresent(); }
+      return;
+    }
+    switch (ev.key) {
+      case "ArrowRight": case "PageDown": case " ": case "Enter":
+        ev.preventDefault(); show(cur + 1); break;
+      case "ArrowLeft": case "PageUp":
+        ev.preventDefault(); show(cur - 1); break;
+      case "Home": ev.preventDefault(); show(0); break;
+      case "End": ev.preventDefault(); show(slides.length - 1); break;
+      case "+": case "=": ev.preventDefault(); bumpPs(.1); break;
+      case "-": case "_": ev.preventDefault(); bumpPs(-.1); break;
+      case "0": ev.preventDefault(); ps = 1; applyPs(); break;
+      case "Escape": exitPresent(); break;
+    }
+  });
+
+  /* ---------------- redraw ---------------- */
+  function redrawAll() {
+    drawHero(); drawCp(); drawAg(); drawMt(); drawHb(); drawOp();
+  }
+  window.addEventListener("resize", redrawAll);
+
+  hudZoom.textContent = Math.round(ps * 100) + "%";
+  cpReset();
+  chUpd();
+  tsUpd();
+  agUpd();
+  mtUpd();
+  opReset();
+  redrawAll();
+  if (!reduce) requestAnimationFrame(heroTick);
+})();
+</script>
