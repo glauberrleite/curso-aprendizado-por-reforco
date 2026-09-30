@@ -39,7 +39,6 @@ O [repositório do livro do Lapan](https://github.com/PacktPublishing/Deep-Reinf
 Usou Python 3.11
 
 ```
-[text]
 gymnasium[atari]==0.29.1
 gymnasium[classic-control]==0.29.1
 gymnasium[accept-rom-license]==0.29.1
