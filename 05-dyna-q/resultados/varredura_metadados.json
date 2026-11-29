@@ -1,0 +1,20 @@
+{
+  "sementes": 20,
+  "semente_base": 3026,
+  "passos": 3000,
+  "alphas": [
+    0.1,
+    0.3,
+    0.5
+  ],
+  "ns": [
+    0,
+    5,
+    20,
+    50
+  ],
+  "intervalo": 200,
+  "gamma": 0.95,
+  "epsilon": 0.1,
+  "segundos_totais": 62.02025390000017
+}
