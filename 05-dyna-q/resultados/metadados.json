@@ -1,0 +1,736 @@
+{
+  "configuracoes": [
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2026
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2027
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2028
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2029
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2030
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2031
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2032
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2033
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2034
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2035
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2036
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2037
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2038
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2039
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2040
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2041
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2042
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2043
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2044
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 0,
+      "semente": 2045
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2026
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2027
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2028
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2029
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2030
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2031
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2032
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2033
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2034
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2035
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2036
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2037
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2038
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2039
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2040
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2041
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2042
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2043
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2044
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 5,
+      "semente": 2045
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2026
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2027
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2028
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2029
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2030
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2031
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2032
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2033
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2034
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2035
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2036
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2037
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2038
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2039
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2040
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2041
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2042
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2043
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2044
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 20,
+      "semente": 2045
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2026
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2027
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2028
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2029
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2030
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2031
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2032
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2033
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2034
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2035
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2036
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2037
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2038
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2039
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2040
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2041
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2042
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2043
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2044
+    },
+    {
+      "passos": 6000,
+      "intervalo": 200,
+      "alpha": 0.1,
+      "gamma": 0.95,
+      "epsilon": 0.1,
+      "n": 50,
+      "semente": 2045
+    }
+  ],
+  "segundos_totais": 148.47782410000036,
+  "python": "3.14.8",
+  "plataforma": "Windows-11-10.0.26200-SP0",
+  "numpy": "2.3.5",
+  "matplotlib": "3.10.8",
+  "avaliacao": {
+    "repeticoes": 5,
+    "limite": 100,
+    "epsilon": 0,
+    "faixa": "desvio-padrão amostral entre sementes"
+  },
+  "custo": "tempo de treinamento exclui avaliações; inclui seleção, modelo e reinícios"
+}
